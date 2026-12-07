@@ -42,6 +42,6 @@ Do not weaken gates, skip tests, or add arbitrary sleeps to go green.
 1. Work on a dedicated branch per milestone: `feat/m1-foundation-catalog`, `feat/m2-rates-partners-purchasing`, `feat/m3-sales-billing`, `feat/m4-seed-e2e-polish`.
 2. Run all checks + `pnpm verify` + live visual inspection of every screen built/touched at ≥ 1280 px.
 3. Open a PR with a **Verification** section and `Verified-by:` trailer listing what actually ran.
-4. Spawn an independent `pr-reviewer` subagent (read-only) to review the PR diff against `docs/PLAN.md`, `docs/GLOSSARY.md`, `docs/adr/*`, and `AGENTS.md`.
+4. Spawn an independent `pr-reviewer` subagent (read-only; role in `docs/PR-REVIEWER.md`) to review the PR diff against `docs/PLAN.md`, `docs/GLOSSARY.md`, `docs/adr/*`, and `AGENTS.md`.
 5. Fix all blocking findings automatically and re-run `pr-reviewer` (max 3 rounds).
 6. Stop and report to the maintainer once `pr-reviewer` approves and all local + CI checks are green. Do **not** merge the PR yourself.
