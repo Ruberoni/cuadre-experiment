@@ -1,0 +1,42 @@
+import type { ApiError } from "@cuadre/contracts";
+import type { ValidationFailure } from "@cuadre/shared-kernel";
+
+export const DOMAIN_ERROR_STATUS = {
+  VALIDATION_ERROR: 400,
+  INVALID_INPUT: 400,
+  UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  PRODUCT_NOT_FOUND: 404,
+  DUPLICATE_SKU: 409,
+} as const;
+
+export type DomainErrorCode = keyof typeof DOMAIN_ERROR_STATUS;
+
+export type MappedError<E extends DomainErrorCode> = {
+  readonly status: (typeof DOMAIN_ERROR_STATUS)[E];
+  readonly body: ApiError;
+};
+
+export function mapDomainError<E extends DomainErrorCode>(
+  failure: { readonly ok: false; readonly error: E } | ValidationFailure<string, string>,
+): MappedError<E> {
+  const code = failure.error as E;
+  const status = DOMAIN_ERROR_STATUS[code];
+
+  if ("issues" in failure) {
+    return {
+      status,
+      body: {
+        error: "VALIDATION_ERROR",
+        issues: [...failure.issues],
+      },
+    };
+  }
+
+  return {
+    status,
+    body: {
+      error: failure.error,
+    },
+  };
+}
