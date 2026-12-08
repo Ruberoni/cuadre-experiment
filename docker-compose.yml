@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cuadre-postgres
+    environment:
+      POSTGRES_USER: cuadre
+      POSTGRES_PASSWORD: cuadre
+      POSTGRES_DB: cuadre
+    ports:
+      - "5433:5432"
+    volumes:
+      - cuadre_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cuadre -d cuadre"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  cuadre_pgdata:
