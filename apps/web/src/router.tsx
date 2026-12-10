@@ -9,6 +9,11 @@ import { useEffect } from "react";
 import { LoginScreen } from "@/features/auth/login-screen";
 import { useCurrentUser } from "@/features/auth/use-current-user";
 import { ProductsScreen } from "@/features/catalog/products-screen";
+import { ExchangeRatesScreen } from "@/features/exchange-rates/exchange-rates-screen";
+import { KardexScreen } from "@/features/inventory/kardex-screen";
+import { PartnersScreen } from "@/features/partners/partners-screen";
+import { GoodsReceiptsScreen } from "@/features/purchasing/goods-receipts-screen";
+import { PurchaseOrdersScreen } from "@/features/purchasing/purchase-orders-screen";
 import { AppShell } from "@/features/shell/app-shell";
 
 const rootRoute = createRootRoute({
@@ -63,6 +68,36 @@ function ProductsRouteComponent() {
   return <ProductsScreen user={user} />;
 }
 
+function ExchangeRatesRouteComponent() {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  return <ExchangeRatesScreen user={user} />;
+}
+
+function PartnersRouteComponent() {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  return <PartnersScreen user={user} />;
+}
+
+function PurchaseOrdersRouteComponent() {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  return <PurchaseOrdersScreen user={user} />;
+}
+
+function GoodsReceiptsRouteComponent() {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  return <GoodsReceiptsScreen user={user} />;
+}
+
+function KardexRouteComponent() {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  return <KardexScreen />;
+}
+
 function IndexRedirectComponent() {
   const navigate = useNavigate();
   const { data: user, isLoading } = useCurrentUser();
@@ -97,6 +132,36 @@ const productsRoute = createRoute({
   component: ProductsRouteComponent,
 });
 
+const exchangeRatesRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/exchange-rates",
+  component: ExchangeRatesRouteComponent,
+});
+
+const partnersRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/partners",
+  component: PartnersRouteComponent,
+});
+
+const purchaseOrdersRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/purchase-orders",
+  component: PurchaseOrdersRouteComponent,
+});
+
+const goodsReceiptsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/goods-receipts",
+  component: GoodsReceiptsRouteComponent,
+});
+
+const kardexRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/kardex",
+  component: KardexRouteComponent,
+});
+
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -106,7 +171,14 @@ const indexRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   loginRoute,
-  authenticatedRoute.addChildren([productsRoute]),
+  authenticatedRoute.addChildren([
+    productsRoute,
+    exchangeRatesRoute,
+    partnersRoute,
+    purchaseOrdersRoute,
+    goodsReceiptsRoute,
+    kardexRoute,
+  ]),
 ]);
 
 export const router = createRouter({ routeTree });

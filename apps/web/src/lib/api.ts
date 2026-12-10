@@ -1,10 +1,29 @@
 import type {
   ApiError,
+  CreateGoodsReceiptRequest,
+  CreatePartnerRequest,
   CreateProductRequest,
+  CreatePurchaseOrderRequest,
   CurrentUser,
+  ExchangeRateResponse,
+  GoodsReceiptResponse,
+  KardexResponse,
+  ListExchangeRatesResponse,
+  ListGoodsReceiptsResponse,
+  ListPartnersResponse,
   ListProductsResponse,
+  ListPurchaseOrdersResponse,
+  ListStockBalancesResponse,
+  PartnerResponse,
+  PartnerType,
   ProductResponse,
+  PurchaseOrderResponse,
+  RecordExchangeRateRequest,
+  UpdateExchangeRateRequest,
+  UpdateGoodsReceiptRequest,
+  UpdatePartnerRequest,
   UpdateProductRequest,
+  UpdatePurchaseOrderRequest,
 } from "@cuadre/contracts";
 
 export class ApiRequestError extends Error {
@@ -56,6 +75,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+// Auth
 export async function signInWithEmail(email: string, password: string): Promise<void> {
   let response: Response;
   try {
@@ -98,6 +118,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
   }
 }
 
+// Products
 export async function fetchProducts(search?: string): Promise<ListProductsResponse> {
   const params = new URLSearchParams();
   if (search && search.trim().length > 0) {
@@ -121,5 +142,143 @@ export async function updateProductApi(
   return requestJson<ProductResponse>(`/api/products/${id}`, {
     method: "PATCH",
     body: JSON.stringify(input),
+  });
+}
+
+// Exchange Rates
+export async function fetchExchangeRates(): Promise<ListExchangeRatesResponse> {
+  return requestJson<ListExchangeRatesResponse>("/api/exchange-rates");
+}
+
+export async function recordExchangeRateApi(
+  input: RecordExchangeRateRequest,
+): Promise<ExchangeRateResponse> {
+  return requestJson<ExchangeRateResponse>("/api/exchange-rates", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateExchangeRateApi(
+  id: string,
+  input: UpdateExchangeRateRequest,
+): Promise<ExchangeRateResponse> {
+  return requestJson<ExchangeRateResponse>(`/api/exchange-rates/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+// Partners
+export async function fetchPartners(filters?: {
+  search?: string;
+  type?: PartnerType;
+}): Promise<ListPartnersResponse> {
+  const params = new URLSearchParams();
+  if (filters?.search && filters.search.trim().length > 0) {
+    params.set("search", filters.search.trim());
+  }
+  if (filters?.type) {
+    params.set("type", filters.type);
+  }
+  const qs = params.toString();
+  return requestJson<ListPartnersResponse>(qs ? `/api/partners?${qs}` : "/api/partners");
+}
+
+export async function createPartnerApi(input: CreatePartnerRequest): Promise<PartnerResponse> {
+  return requestJson<PartnerResponse>("/api/partners", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updatePartnerApi(
+  id: string,
+  input: UpdatePartnerRequest,
+): Promise<PartnerResponse> {
+  return requestJson<PartnerResponse>(`/api/partners/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+// Inventory
+export async function fetchStockBalances(): Promise<ListStockBalancesResponse> {
+  return requestJson<ListStockBalancesResponse>("/api/inventory/balances");
+}
+
+export async function fetchProductKardex(productId: string): Promise<KardexResponse> {
+  return requestJson<KardexResponse>(`/api/inventory/kardex/${productId}`);
+}
+
+// Purchase Orders
+export async function fetchPurchaseOrders(): Promise<ListPurchaseOrdersResponse> {
+  return requestJson<ListPurchaseOrdersResponse>("/api/purchase-orders");
+}
+
+export async function createPurchaseOrderApi(
+  input: CreatePurchaseOrderRequest,
+): Promise<PurchaseOrderResponse> {
+  return requestJson<PurchaseOrderResponse>("/api/purchase-orders", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updatePurchaseOrderApi(
+  id: string,
+  input: UpdatePurchaseOrderRequest,
+): Promise<PurchaseOrderResponse> {
+  return requestJson<PurchaseOrderResponse>(`/api/purchase-orders/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deletePurchaseOrderApi(id: string): Promise<{ deleted: true }> {
+  return requestJson<{ deleted: true }>(`/api/purchase-orders/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function issuePurchaseOrderApi(id: string): Promise<PurchaseOrderResponse> {
+  return requestJson<PurchaseOrderResponse>(`/api/purchase-orders/${id}/issue`, {
+    method: "POST",
+  });
+}
+
+// Goods Receipts
+export async function fetchGoodsReceipts(): Promise<ListGoodsReceiptsResponse> {
+  return requestJson<ListGoodsReceiptsResponse>("/api/goods-receipts");
+}
+
+export async function createGoodsReceiptApi(
+  input: CreateGoodsReceiptRequest,
+): Promise<GoodsReceiptResponse> {
+  return requestJson<GoodsReceiptResponse>("/api/goods-receipts", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateGoodsReceiptApi(
+  id: string,
+  input: UpdateGoodsReceiptRequest,
+): Promise<GoodsReceiptResponse> {
+  return requestJson<GoodsReceiptResponse>(`/api/goods-receipts/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteGoodsReceiptApi(id: string): Promise<{ deleted: true }> {
+  return requestJson<{ deleted: true }>(`/api/goods-receipts/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function issueGoodsReceiptApi(id: string): Promise<GoodsReceiptResponse> {
+  return requestJson<GoodsReceiptResponse>(`/api/goods-receipts/${id}/issue`, {
+    method: "POST",
   });
 }

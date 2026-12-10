@@ -3,6 +3,10 @@ import {
   err,
   type Money,
   moneyFromDecimalString,
+  parseQuantityMilli,
+  parseRate,
+  QUANTITY_DECIMALS,
+  QUANTITY_SCALE,
   RATE_DECIMALS,
   RATE_SCALE,
   type Rate,
@@ -86,6 +90,80 @@ export function formatRateEsVe(rate: Rate): string {
   const formattedInt = insertThousandsDots(intPart.toString());
   const formattedFrac = fracPart.toString().padStart(RATE_DECIMALS, "0");
   return `${formattedInt},${formattedFrac}`;
+}
+
+/**
+ * Formats a canonical dot-decimal BCV rate string (e.g. "36.50000000") in es-VE ("36,50000000").
+ */
+export function formatRateStringEsVe(canonicalRate: string): string {
+  const parsed = parseRate(canonicalRate);
+  if (!parsed.ok) return canonicalRate;
+  return formatRateEsVe(parsed.value);
+}
+
+/**
+ * Parses an es-VE BCV rate input (e.g. "36,50", "40,12345678", "1.234,5") into a Rate.
+ */
+export function parseRateInputEsVe(
+  raw: string,
+): Result<Rate, "INVALID_RATE" | "NON_POSITIVE_RATE"> {
+  const cleaned = raw
+    .trim()
+    .replace(/^Bs\.?\s*/i, "")
+    .trim();
+  const esVeMatch = /^(?:(\d{1,3}(?:\.\d{3})+)|(\d+))(?:,(\d{1,8}))?$/.exec(cleaned);
+  if (!esVeMatch) {
+    return err("INVALID_RATE");
+  }
+  const intPart = (esVeMatch[1] ?? esVeMatch[2] ?? "0").replaceAll(".", "");
+  const fracPart = esVeMatch[3];
+  const canonical = fracPart !== undefined ? `${intPart}.${fracPart}` : intPart;
+  return parseRate(canonical);
+}
+
+/**
+ * Formats integer milli-unit quantity in es-VE (e.g. 10000 -> "10", 2375 -> "2,375").
+ */
+export function formatQuantityEsVe(quantityMilli: number, allowDecimals: boolean): string {
+  const milli = BigInt(Math.trunc(quantityMilli));
+  const isNeg = milli < 0n;
+  const abs = isNeg ? -milli : milli;
+  const intPart = abs / QUANTITY_SCALE;
+  const fracPart = abs % QUANTITY_SCALE;
+  const formattedInt = insertThousandsDots(intPart.toString());
+  const sign = isNeg ? "-" : "";
+
+  if (!allowDecimals && fracPart === 0n) {
+    return `${sign}${formattedInt}`;
+  }
+  const fracStr = fracPart.toString().padStart(QUANTITY_DECIMALS, "0").replace(/0+$/, "");
+  if (fracStr.length === 0) {
+    return `${sign}${formattedInt}`;
+  }
+  return `${sign}${formattedInt},${fracStr}`;
+}
+
+/**
+ * Parses an es-VE quantity input into integer milli-units.
+ */
+export function parseQuantityInputEsVe(
+  raw: string,
+  allowDecimals: boolean,
+  options?: { readonly allowZero?: boolean },
+): Result<number, "INVALID_QUANTITY" | "DECIMALS_NOT_ALLOWED" | "NON_POSITIVE_QUANTITY"> {
+  const cleaned = raw.trim();
+  const esVeMatch = /^(?:(\d{1,3}(?:\.\d{3})+)|(\d+))(?:,(\d+))?$/.exec(cleaned);
+  if (!esVeMatch) {
+    return err("INVALID_QUANTITY");
+  }
+  const intPart = (esVeMatch[1] ?? esVeMatch[2] ?? "0").replaceAll(".", "");
+  const fracPart = esVeMatch[3];
+  const canonical = fracPart !== undefined ? `${intPart}.${fracPart}` : intPart;
+  const parsed = parseQuantityMilli(canonical, allowDecimals, options);
+  if (!parsed.ok) {
+    return parsed;
+  }
+  return { ok: true, value: Number(parsed.value) };
 }
 
 /**

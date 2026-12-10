@@ -1,15 +1,32 @@
 import type { CurrentUser } from "@cuadre/contracts";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LogOut, Package } from "lucide-react";
+import {
+  ArrowLeftRight,
+  BookOpen,
+  ClipboardList,
+  LogOut,
+  Package,
+  PackageCheck,
+  Users,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/features/auth/use-current-user";
-import { getNavItemsForRole } from "@/features/shell/navigation";
+import { getNavItemsForRole, type NavPath } from "@/features/shell/navigation";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS } from "@/messages";
 
 export type AppShellProps = {
   readonly user: CurrentUser;
+};
+
+const NAV_ICONS: Readonly<Record<NavPath, React.ComponentType<{ className?: string }>>> = {
+  "/products": Package,
+  "/exchange-rates": ArrowLeftRight,
+  "/partners": Users,
+  "/purchase-orders": ClipboardList,
+  "/goods-receipts": PackageCheck,
+  "/kardex": BookOpen,
 };
 
 export function AppShell({ user }: AppShellProps) {
@@ -36,6 +53,7 @@ export function AppShell({ user }: AppShellProps) {
         <nav className="flex-1 space-y-1 p-2">
           {navItems.map((item) => {
             const isActive = pathname === item.to || pathname.startsWith(`${item.to}/`);
+            const Icon = NAV_ICONS[item.to];
             return (
               <Link
                 key={item.id}
@@ -47,7 +65,7 @@ export function AppShell({ user }: AppShellProps) {
                     : "text-foreground hover:bg-surface-muted",
                 )}
               >
-                <Package className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{item.label}</span>
               </Link>
             );

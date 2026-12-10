@@ -1,9 +1,15 @@
 import { fileURLToPath } from "node:url";
 import type { Role } from "@cuadre/contracts";
+import { addDaysToIsoDate, todayVenezuelaIsoDate } from "@cuadre/shared-kernel";
 import { eq } from "drizzle-orm";
 import { user as userTable } from "../auth/auth.table.ts";
 import { createAuth } from "../auth/auth.ts";
 import { createCatalogProduct, type ProductInput } from "../modules/catalog/index.ts";
+import {
+  type RecordExchangeRateInput,
+  recordBcvExchangeRate,
+} from "../modules/exchange-rates/index.ts";
+import { createMasterPartner, type PartnerInput } from "../modules/partners/index.ts";
 import { createDb, type Database } from "./client.ts";
 
 export const DEMO_PASSWORD = "cuadre-demo-2026";
@@ -64,6 +70,36 @@ export const SEED_PRODUCTS: readonly ProductInput[] = [
   },
 ];
 
+export const SEED_PARTNERS: readonly PartnerInput[] = [
+  {
+    rif: "J-00006372-9",
+    legalName: "Alimentos Andinos C.A.",
+    isSupplier: true,
+    isCustomer: false,
+    address: "Zona Industrial Los Cortijos, Caracas",
+    phone: "0212-2394500",
+    email: "ventas@alimentosandinos.test",
+  },
+  {
+    rif: "J-00124134-5",
+    legalName: "Distribuidora Central de Víveres S.A.",
+    isSupplier: true,
+    isCustomer: true,
+    address: "Av. Bolívar Norte, Valencia, Carabobo",
+    phone: "0241-8241100",
+    email: "contacto@distribuidoracentral.test",
+  },
+  {
+    rif: "G-20000110-0",
+    legalName: "Supermercados El Ávila C.A.",
+    isSupplier: false,
+    isCustomer: true,
+    address: "Av. Francisco de Miranda, Chacao, Caracas",
+    phone: "0212-2658800",
+    email: "compras@supermercadosavila.test",
+  },
+];
+
 export async function seedDatabase(db: Database): Promise<void> {
   const auth = createAuth(db);
 
@@ -98,6 +134,27 @@ export async function seedDatabase(db: Database): Promise<void> {
     const result = await createCatalogProduct(db, product);
     if (!result.ok && result.error !== "DUPLICATE_SKU") {
       throw new Error(`Failed to seed product ${product.sku}: ${result.error}`);
+    }
+  }
+
+  const today = todayVenezuelaIsoDate();
+  const seedRates: readonly RecordExchangeRateInput[] = [
+    { effectiveDate: addDaysToIsoDate(today, -2), rate: "39.85000000" },
+    { effectiveDate: addDaysToIsoDate(today, -1), rate: "39.92500000" },
+    { effectiveDate: today, rate: "40.00000000" },
+  ];
+
+  for (const rate of seedRates) {
+    const result = await recordBcvExchangeRate(db, rate, today);
+    if (!result.ok && result.error !== "DUPLICATE_EXCHANGE_RATE") {
+      throw new Error(`Failed to seed exchange rate ${rate.effectiveDate}: ${result.error}`);
+    }
+  }
+
+  for (const partner of SEED_PARTNERS) {
+    const result = await createMasterPartner(db, partner);
+    if (!result.ok && result.error !== "DUPLICATE_RIF") {
+      throw new Error(`Failed to seed partner ${partner.rif}: ${result.error}`);
     }
   }
 }

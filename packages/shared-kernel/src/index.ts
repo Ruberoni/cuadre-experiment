@@ -5,6 +5,12 @@ export {
   isCurrency,
 } from "./currency.ts";
 export {
+  addDaysToIsoDate,
+  compareIsoDates,
+  isValidIsoDate,
+  todayVenezuelaIsoDate,
+} from "./date.ts";
+export {
   addMoney,
   compareMoney,
   createMoney,
@@ -20,6 +26,15 @@ export {
   sumMoney,
   zeroMoney,
 } from "./money.ts";
+export {
+  computeLineSubtotalMinor,
+  formatQuantityCanonical,
+  parseQuantityMilli,
+  QUANTITY_DECIMALS,
+  QUANTITY_SCALE,
+  type QuantityError,
+  validateQuantityMilli,
+} from "./quantity.ts";
 export {
   convertMoney,
   convertUsdToVes,
