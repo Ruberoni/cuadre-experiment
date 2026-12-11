@@ -135,3 +135,11 @@
     min-width: 1280px;
   }
 }
+
+@media print {
+  body {
+    min-width: 0;
+    background-color: var(--surface);
+    color: var(--foreground);
+  }
+}

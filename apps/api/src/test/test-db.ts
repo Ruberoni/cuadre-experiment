@@ -46,10 +46,13 @@ export async function setupTestDb(): Promise<{
     },
     async resetAllDomainData() {
       await db.execute(
-        sql`TRUNCATE TABLE purchasing.goods_receipt_lines, purchasing.goods_receipts, purchasing.purchase_order_lines, purchasing.purchase_orders, inventory.stock_movements, inventory.stock_balances, exchange_rates.exchange_rates, partners.partners, catalog.products RESTART IDENTITY CASCADE`,
+        sql`TRUNCATE TABLE billing.payments, billing.receipts, sales.invoice_lines, sales.invoices, sales.invoice_number_counter, sales.sales_order_lines, sales.sales_orders, purchasing.goods_receipt_lines, purchasing.goods_receipts, purchasing.purchase_order_lines, purchasing.purchase_orders, inventory.stock_movements, inventory.stock_balances, exchange_rates.exchange_rates, partners.partners, catalog.products RESTART IDENTITY CASCADE`,
       );
       await db.execute(sql`ALTER SEQUENCE purchasing.purchase_order_number_seq RESTART WITH 1`);
       await db.execute(sql`ALTER SEQUENCE purchasing.goods_receipt_number_seq RESTART WITH 1`);
+      await db.execute(sql`ALTER SEQUENCE sales.sales_order_number_seq RESTART WITH 1`);
+      await db.execute(sql`ALTER SEQUENCE billing.receipt_number_seq RESTART WITH 1`);
+      await db.execute(sql`ALTER SEQUENCE billing.payment_number_seq RESTART WITH 1`);
     },
     async close() {
       await pool.end();

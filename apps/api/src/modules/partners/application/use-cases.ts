@@ -42,6 +42,20 @@ export async function getSupplier(
   return ok(partner);
 }
 
+export async function getCustomer(
+  repo: PartnerRepository,
+  id: string,
+): Promise<Result<Partner, "PARTNER_NOT_FOUND" | "PARTNER_NOT_CUSTOMER">> {
+  const partner = await repo.findById(id);
+  if (!partner) {
+    return err("PARTNER_NOT_FOUND");
+  }
+  if (!partner.isCustomer) {
+    return err("PARTNER_NOT_CUSTOMER");
+  }
+  return ok(partner);
+}
+
 export async function createPartner(
   repo: PartnerRepository,
   input: PartnerInput,

@@ -4,9 +4,13 @@ import {
   ArrowLeftRight,
   BookOpen,
   ClipboardList,
+  FileText,
   LogOut,
   Package,
   PackageCheck,
+  Receipt,
+  Scale,
+  ShoppingCart,
   Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +31,10 @@ const NAV_ICONS: Readonly<Record<NavPath, React.ComponentType<{ className?: stri
   "/purchase-orders": ClipboardList,
   "/goods-receipts": PackageCheck,
   "/kardex": BookOpen,
+  "/sales-orders": ShoppingCart,
+  "/invoices": FileText,
+  "/billing": Receipt,
+  "/balances": Scale,
 };
 
 export function AppShell({ user }: AppShellProps) {
@@ -41,10 +49,10 @@ export function AppShell({ user }: AppShellProps) {
   }
 
   return (
-    <div className="flex min-h-screen w-full min-w-[1280px] bg-background text-foreground">
+    <div className="flex min-h-screen w-full min-w-[1280px] bg-background text-foreground print:block print:min-w-0 print:bg-surface">
       <aside
         aria-label="Navegación principal"
-        className="flex w-56 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
+        className="flex w-56 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground print:hidden"
       >
         <div className="flex h-12 items-center border-b border-sidebar-border px-4">
           <span className="text-base font-semibold tracking-tight text-foreground">Cuadre</span>
@@ -93,8 +101,8 @@ export function AppShell({ user }: AppShellProps) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-x-auto px-6 py-5">
-        <div className="mx-auto max-w-6xl">
+      <main className="flex-1 overflow-x-auto px-6 py-5 print:overflow-visible print:p-0">
+        <div className="mx-auto max-w-6xl print:max-w-none">
           <Outlet />
         </div>
       </main>

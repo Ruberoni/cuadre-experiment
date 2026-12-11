@@ -1,6 +1,6 @@
 import type { StockMovementSource } from "@cuadre/contracts";
 import { ok, type Result } from "@cuadre/shared-kernel";
-import { applyInboundMovement } from "../domain/weighted-average.ts";
+import { applyInboundMovement, applyOutboundMovement } from "../domain/weighted-average.ts";
 import type { InventoryRepository, StockBalance, StockMovement } from "./inventory-repository.ts";
 
 export type RecordInboundStockInput = {
@@ -8,6 +8,15 @@ export type RecordInboundStockInput = {
   readonly movementDate: string;
   readonly quantityMilli: bigint;
   readonly totalCostUsdMinor: bigint;
+  readonly sourceType: StockMovementSource;
+  readonly sourceId: string;
+  readonly sourceReference: string;
+};
+
+export type RecordOutboundStockInput = {
+  readonly productId: string;
+  readonly movementDate: string;
+  readonly quantityMilli: bigint;
   readonly sourceType: StockMovementSource;
   readonly sourceId: string;
   readonly sourceReference: string;
@@ -44,6 +53,53 @@ export async function recordInboundMovement(
     productId: input.productId,
     movementDate: input.movementDate,
     direction: "INBOUND",
+    quantityMilli: calc.value.quantityMilli,
+    unitCostUsdMinor: calc.value.unitCostUsdMinor,
+    totalCostUsdMinor: calc.value.totalCostUsdMinor,
+    balanceQuantityMilli: calc.value.next.onHandMilli,
+    balanceValueUsdMinor: calc.value.next.totalValueUsdMinor,
+    balanceAverageCostUsdMinor: calc.value.averageCostUsdMinor,
+    sourceType: input.sourceType,
+    sourceId: input.sourceId,
+    sourceReference: input.sourceReference,
+  });
+
+  return ok({ balance: savedBalance, movement });
+}
+
+export async function recordOutboundMovement(
+  repo: InventoryRepository,
+  input: RecordOutboundStockInput,
+): Promise<
+  Result<
+    { balance: StockBalance; movement: StockMovement },
+    "INVALID_QUANTITY" | "INSUFFICIENT_STOCK"
+  >
+> {
+  const current = await repo.lockOrCreateBalance(input.productId);
+  const calc = applyOutboundMovement(
+    {
+      onHandMilli: current.onHandMilli,
+      totalValueUsdMinor: current.totalValueUsdMinor,
+    },
+    {
+      quantityMilli: input.quantityMilli,
+    },
+  );
+  if (!calc.ok) {
+    return calc;
+  }
+
+  const savedBalance = await repo.saveBalance(
+    input.productId,
+    calc.value.next.onHandMilli,
+    calc.value.next.totalValueUsdMinor,
+  );
+
+  const movement = await repo.insertMovement({
+    productId: input.productId,
+    movementDate: input.movementDate,
+    direction: "OUTBOUND",
     quantityMilli: calc.value.quantityMilli,
     unitCostUsdMinor: calc.value.unitCostUsdMinor,
     totalCostUsdMinor: calc.value.totalCostUsdMinor,

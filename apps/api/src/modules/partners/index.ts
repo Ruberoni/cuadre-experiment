@@ -1,5 +1,5 @@
 import type { DbExecutor } from "../../db/client.ts";
-import { createPartner, getPartner, getSupplier } from "./application/use-cases.ts";
+import { createPartner, getCustomer, getPartner, getSupplier } from "./application/use-cases.ts";
 import type { Partner, PartnerInput } from "./domain/partner.ts";
 import { createPartnersRoutes } from "./http/partners.routes.ts";
 import { createDrizzlePartnerRepository } from "./infrastructure/drizzle-partner-repository.ts";
@@ -12,6 +12,10 @@ export function getPartnerById(db: DbExecutor, id: string) {
 
 export function getSupplierById(db: DbExecutor, id: string) {
   return getSupplier(createDrizzlePartnerRepository(db), id);
+}
+
+export function getCustomerById(db: DbExecutor, id: string) {
+  return getCustomer(createDrizzlePartnerRepository(db), id);
 }
 
 export function createMasterPartner(db: DbExecutor, input: PartnerInput) {
