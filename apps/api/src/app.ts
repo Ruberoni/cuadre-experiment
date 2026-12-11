@@ -5,6 +5,10 @@ import { type AuthInstance, createAuth } from "./auth/auth.ts";
 import { type AppEnv, createSessionMiddleware } from "./auth/middleware.ts";
 import type { Database } from "./db/client.ts";
 import { createCatalogRoutes } from "./modules/catalog/index.ts";
+import { createExchangeRatesRoutes } from "./modules/exchange-rates/index.ts";
+import { createInventoryRoutes } from "./modules/inventory/index.ts";
+import { createPartnersRoutes } from "./modules/partners/index.ts";
+import { createPurchasingRoutes } from "./modules/purchasing/index.ts";
 
 const healthRoute = createRoute({
   method: "get",
@@ -77,6 +81,10 @@ export function createApp(db: Database, authInstance?: AuthInstance): OpenAPIHon
   });
 
   app.route("/", createCatalogRoutes(db));
+  app.route("/", createExchangeRatesRoutes(db));
+  app.route("/", createPartnersRoutes(db));
+  app.route("/", createInventoryRoutes(db));
+  app.route("/", createPurchasingRoutes(db));
 
   app.doc("/api/openapi.json", {
     openapi: "3.1.0",

@@ -6,6 +6,10 @@ export const unitOfMeasureSchema = z.enum(UNITS_OF_MEASURE).openapi("UnitOfMeasu
 
 export type UnitOfMeasure = z.infer<typeof unitOfMeasureSchema>;
 
+export function unitOfMeasureAllowsDecimals(uom: UnitOfMeasure): boolean {
+  return uom === "KILOGRAM" || uom === "LITER";
+}
+
 export const IVA_RATES = ["GENERAL", "REDUCED", "EXEMPT"] as const;
 
 export const IVA_RATE_PERCENT: Readonly<Record<(typeof IVA_RATES)[number], number>> = {

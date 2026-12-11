@@ -31,6 +31,7 @@ export async function setupTestDb(): Promise<{
   db: Database;
   close: () => Promise<void>;
   resetCatalog: () => Promise<void>;
+  resetAllDomainData: () => Promise<void>;
 }> {
   const url = getTestDatabaseUrl();
   await ensureDatabaseExists(url);
@@ -42,6 +43,13 @@ export async function setupTestDb(): Promise<{
     db,
     async resetCatalog() {
       await db.execute(sql`TRUNCATE TABLE catalog.products RESTART IDENTITY CASCADE`);
+    },
+    async resetAllDomainData() {
+      await db.execute(
+        sql`TRUNCATE TABLE purchasing.goods_receipt_lines, purchasing.goods_receipts, purchasing.purchase_order_lines, purchasing.purchase_orders, inventory.stock_movements, inventory.stock_balances, exchange_rates.exchange_rates, partners.partners, catalog.products RESTART IDENTITY CASCADE`,
+      );
+      await db.execute(sql`ALTER SEQUENCE purchasing.purchase_order_number_seq RESTART WITH 1`);
+      await db.execute(sql`ALTER SEQUENCE purchasing.goods_receipt_number_seq RESTART WITH 1`);
     },
     async close() {
       await pool.end();
