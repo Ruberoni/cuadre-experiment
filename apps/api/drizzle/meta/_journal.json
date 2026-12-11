@@ -15,6 +15,13 @@
       "when": 1796928113925,
       "tag": "0001_tense_marvel_boy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797029159205,
+      "tag": "0002_ambitious_proteus",
+      "breakpoints": true
     }
   ]
 }

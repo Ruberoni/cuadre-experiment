@@ -68,4 +68,9 @@ export interface PurchasingRepository {
     frozen: { exchangeRateId: string; frozenRateScaled: bigint; frozenRateDate: string },
     outstandingBalanceMinor: bigint,
   ): Promise<GoodsReceipt>;
+  listIssuedGoodsReceipts(): Promise<readonly GoodsReceipt[]>;
+  updateGoodsReceiptOutstandingBalance(
+    id: string,
+    nextOutstandingBalanceMinor: bigint,
+  ): Promise<void>;
 }
