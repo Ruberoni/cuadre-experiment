@@ -130,4 +130,45 @@ describe("ADR-007 weighted average cost in USD", () => {
       ),
     );
   });
+
+  it("uses current weighted average cost on partial outbound and consumes exact remaining value on empty", () => {
+    // 3 units for $10.00 ($3.3333... each)
+    const start: StockPosition = { onHandMilli: 3_000n, totalValueUsdMinor: 1_000n };
+
+    const out1 = applyOutboundMovement(start, { quantityMilli: 1_000n });
+    expect(out1.ok).toBe(true);
+    if (!out1.ok) return;
+    expect(out1.value.unitCostUsdMinor).toBe(333n);
+    expect(out1.value.totalCostUsdMinor).toBe(333n);
+    expect(out1.value.next).toEqual({ onHandMilli: 2_000n, totalValueUsdMinor: 667n });
+
+    const out2 = applyOutboundMovement(out1.value.next, { quantityMilli: 1_000n });
+    expect(out2.ok).toBe(true);
+    if (!out2.ok) return;
+    expect(out2.value.unitCostUsdMinor).toBe(334n);
+    expect(out2.value.totalCostUsdMinor).toBe(334n);
+    expect(out2.value.next).toEqual({ onHandMilli: 1_000n, totalValueUsdMinor: 333n });
+
+    const out3 = applyOutboundMovement(out2.value.next, { quantityMilli: 1_000n });
+    expect(out3.ok).toBe(true);
+    if (!out3.ok) return;
+    expect(out3.value.totalCostUsdMinor).toBe(333n);
+    expect(out3.value.next).toEqual(EMPTY_STOCK_POSITION);
+    expect(out3.value.averageCostUsdMinor).toBe(0n);
+    expect(
+      out1.value.totalCostUsdMinor + out2.value.totalCostUsdMinor + out3.value.totalCostUsdMinor,
+    ).toBe(1_000n);
+  });
+
+  it("rejects zero or negative outbound quantity with INVALID_QUANTITY", () => {
+    const start: StockPosition = { onHandMilli: 5_000n, totalValueUsdMinor: 2_500n };
+    expect(applyOutboundMovement(start, { quantityMilli: 0n })).toEqual({
+      ok: false,
+      error: "INVALID_QUANTITY",
+    });
+    expect(applyOutboundMovement(start, { quantityMilli: -1_000n })).toEqual({
+      ok: false,
+      error: "INVALID_QUANTITY",
+    });
+  });
 });

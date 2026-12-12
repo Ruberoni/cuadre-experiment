@@ -8,12 +8,17 @@ import {
 import { useEffect } from "react";
 import { LoginScreen } from "@/features/auth/login-screen";
 import { useCurrentUser } from "@/features/auth/use-current-user";
+import { BillingScreen } from "@/features/billing/billing-screen";
+import { OutstandingBalancesScreen } from "@/features/billing/outstanding-balances-screen";
 import { ProductsScreen } from "@/features/catalog/products-screen";
 import { ExchangeRatesScreen } from "@/features/exchange-rates/exchange-rates-screen";
 import { KardexScreen } from "@/features/inventory/kardex-screen";
 import { PartnersScreen } from "@/features/partners/partners-screen";
 import { GoodsReceiptsScreen } from "@/features/purchasing/goods-receipts-screen";
 import { PurchaseOrdersScreen } from "@/features/purchasing/purchase-orders-screen";
+import { InvoiceDetailScreen } from "@/features/sales/invoice-detail-screen";
+import { InvoicesScreen } from "@/features/sales/invoices-screen";
+import { SalesOrdersScreen } from "@/features/sales/sales-orders-screen";
 import { AppShell } from "@/features/shell/app-shell";
 
 const rootRoute = createRootRoute({
@@ -98,6 +103,51 @@ function KardexRouteComponent() {
   return <KardexScreen />;
 }
 
+function SalesOrdersRouteComponent() {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  return <SalesOrdersScreen user={user} />;
+}
+
+function InvoicesRouteComponent() {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  return <InvoicesScreen user={user} />;
+}
+
+function InvoiceDetailRouteComponent() {
+  const { data: user } = useCurrentUser();
+  const { invoiceId } = invoiceDetailRoute.useParams();
+  if (!user) return null;
+  return <InvoiceDetailScreen user={user} invoiceId={invoiceId} />;
+}
+
+type BillingSearch = {
+  tab?: "receipts" | "payments" | undefined;
+  invoiceId?: string | undefined;
+  goodsReceiptId?: string | undefined;
+};
+
+function BillingRouteComponent() {
+  const { data: user } = useCurrentUser();
+  const search = billingRoute.useSearch();
+  if (!user) return null;
+  return (
+    <BillingScreen
+      user={user}
+      initialTab={search.tab}
+      preselectedInvoiceId={search.invoiceId}
+      preselectedGoodsReceiptId={search.goodsReceiptId}
+    />
+  );
+}
+
+function BalancesRouteComponent() {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  return <OutstandingBalancesScreen user={user} />;
+}
+
 function IndexRedirectComponent() {
   const navigate = useNavigate();
   const { data: user, isLoading } = useCurrentUser();
@@ -162,6 +212,41 @@ const kardexRoute = createRoute({
   component: KardexRouteComponent,
 });
 
+const salesOrdersRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/sales-orders",
+  component: SalesOrdersRouteComponent,
+});
+
+const invoicesRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/invoices",
+  component: InvoicesRouteComponent,
+});
+
+const invoiceDetailRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/invoices/$invoiceId",
+  component: InvoiceDetailRouteComponent,
+});
+
+const billingRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/billing",
+  validateSearch: (search: Record<string, unknown>): BillingSearch => ({
+    tab: search.tab === "receipts" || search.tab === "payments" ? search.tab : undefined,
+    invoiceId: typeof search.invoiceId === "string" ? search.invoiceId : undefined,
+    goodsReceiptId: typeof search.goodsReceiptId === "string" ? search.goodsReceiptId : undefined,
+  }),
+  component: BillingRouteComponent,
+});
+
+const balancesRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/balances",
+  component: BalancesRouteComponent,
+});
+
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -178,6 +263,11 @@ const routeTree = rootRoute.addChildren([
     purchaseOrdersRoute,
     goodsReceiptsRoute,
     kardexRoute,
+    salesOrdersRoute,
+    invoicesRoute,
+    invoiceDetailRoute,
+    billingRoute,
+    balancesRoute,
   ]),
 ]);
 

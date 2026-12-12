@@ -1,29 +1,47 @@
 import type {
   ApiError,
   CreateGoodsReceiptRequest,
+  CreateInvoiceRequest,
   CreatePartnerRequest,
+  CreatePaymentRequest,
   CreateProductRequest,
   CreatePurchaseOrderRequest,
+  CreateReceiptRequest,
+  CreateSalesOrderRequest,
   CurrentUser,
   ExchangeRateResponse,
   GoodsReceiptResponse,
+  InvoiceResponse,
   KardexResponse,
   ListExchangeRatesResponse,
   ListGoodsReceiptsResponse,
+  ListInvoicesResponse,
   ListPartnersResponse,
+  ListPayablesResponse,
+  ListPaymentsResponse,
   ListProductsResponse,
   ListPurchaseOrdersResponse,
+  ListReceiptsResponse,
+  ListReceivablesResponse,
+  ListSalesOrdersResponse,
   ListStockBalancesResponse,
   PartnerResponse,
   PartnerType,
+  PaymentResponse,
   ProductResponse,
   PurchaseOrderResponse,
+  ReceiptResponse,
   RecordExchangeRateRequest,
+  SalesOrderResponse,
   UpdateExchangeRateRequest,
   UpdateGoodsReceiptRequest,
+  UpdateInvoiceRequest,
   UpdatePartnerRequest,
+  UpdatePaymentRequest,
   UpdateProductRequest,
   UpdatePurchaseOrderRequest,
+  UpdateReceiptRequest,
+  UpdateSalesOrderRequest,
 } from "@cuadre/contracts";
 
 export class ApiRequestError extends Error {
@@ -281,4 +299,157 @@ export async function issueGoodsReceiptApi(id: string): Promise<GoodsReceiptResp
   return requestJson<GoodsReceiptResponse>(`/api/goods-receipts/${id}/issue`, {
     method: "POST",
   });
+}
+
+// Sales Orders
+export async function fetchSalesOrders(): Promise<ListSalesOrdersResponse> {
+  return requestJson<ListSalesOrdersResponse>("/api/sales-orders");
+}
+
+export async function createSalesOrderApi(
+  input: CreateSalesOrderRequest,
+): Promise<SalesOrderResponse> {
+  return requestJson<SalesOrderResponse>("/api/sales-orders", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateSalesOrderApi(
+  id: string,
+  input: UpdateSalesOrderRequest,
+): Promise<SalesOrderResponse> {
+  return requestJson<SalesOrderResponse>(`/api/sales-orders/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteSalesOrderApi(id: string): Promise<{ deleted: true }> {
+  return requestJson<{ deleted: true }>(`/api/sales-orders/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function issueSalesOrderApi(id: string): Promise<SalesOrderResponse> {
+  return requestJson<SalesOrderResponse>(`/api/sales-orders/${id}/issue`, {
+    method: "POST",
+  });
+}
+
+// Invoices
+export async function fetchInvoices(): Promise<ListInvoicesResponse> {
+  return requestJson<ListInvoicesResponse>("/api/invoices");
+}
+
+export async function fetchInvoiceById(id: string): Promise<InvoiceResponse> {
+  return requestJson<InvoiceResponse>(`/api/invoices/${id}`);
+}
+
+export async function createInvoiceApi(input: CreateInvoiceRequest): Promise<InvoiceResponse> {
+  return requestJson<InvoiceResponse>("/api/invoices", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateInvoiceApi(
+  id: string,
+  input: UpdateInvoiceRequest,
+): Promise<InvoiceResponse> {
+  return requestJson<InvoiceResponse>(`/api/invoices/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteInvoiceApi(id: string): Promise<{ deleted: true }> {
+  return requestJson<{ deleted: true }>(`/api/invoices/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function issueInvoiceApi(id: string): Promise<InvoiceResponse> {
+  return requestJson<InvoiceResponse>(`/api/invoices/${id}/issue`, {
+    method: "POST",
+  });
+}
+
+// Receipts (Cobros)
+export async function fetchReceipts(): Promise<ListReceiptsResponse> {
+  return requestJson<ListReceiptsResponse>("/api/receipts");
+}
+
+export async function createReceiptApi(input: CreateReceiptRequest): Promise<ReceiptResponse> {
+  return requestJson<ReceiptResponse>("/api/receipts", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateReceiptApi(
+  id: string,
+  input: UpdateReceiptRequest,
+): Promise<ReceiptResponse> {
+  return requestJson<ReceiptResponse>(`/api/receipts/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteReceiptApi(id: string): Promise<{ deleted: true }> {
+  return requestJson<{ deleted: true }>(`/api/receipts/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function issueReceiptApi(id: string): Promise<ReceiptResponse> {
+  return requestJson<ReceiptResponse>(`/api/receipts/${id}/issue`, {
+    method: "POST",
+  });
+}
+
+// Payments (Pagos)
+export async function fetchPayments(): Promise<ListPaymentsResponse> {
+  return requestJson<ListPaymentsResponse>("/api/payments");
+}
+
+export async function createPaymentApi(input: CreatePaymentRequest): Promise<PaymentResponse> {
+  return requestJson<PaymentResponse>("/api/payments", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updatePaymentApi(
+  id: string,
+  input: UpdatePaymentRequest,
+): Promise<PaymentResponse> {
+  return requestJson<PaymentResponse>(`/api/payments/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deletePaymentApi(id: string): Promise<{ deleted: true }> {
+  return requestJson<{ deleted: true }>(`/api/payments/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function issuePaymentApi(id: string): Promise<PaymentResponse> {
+  return requestJson<PaymentResponse>(`/api/payments/${id}/issue`, {
+    method: "POST",
+  });
+}
+
+// Outstanding Balances
+export async function fetchReceivables(onlyOpen = false): Promise<ListReceivablesResponse> {
+  const qs = onlyOpen ? "?onlyOpen=true" : "";
+  return requestJson<ListReceivablesResponse>(`/api/billing/receivables${qs}`);
+}
+
+export async function fetchPayables(onlyOpen = false): Promise<ListPayablesResponse> {
+  const qs = onlyOpen ? "?onlyOpen=true" : "";
+  return requestJson<ListPayablesResponse>(`/api/billing/payables${qs}`);
 }

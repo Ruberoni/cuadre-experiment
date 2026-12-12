@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAccessPayments,
+  canAccessReceipts,
   canWriteCustomers,
   canWriteExchangeRates,
   canWriteGoodsReceipts,
+  canWriteInvoices,
   canWriteProducts,
   canWritePurchaseOrders,
+  canWriteSalesOrders,
   canWriteSuppliers,
   getNavItemsForRole,
 } from "./navigation";
 
 describe("shell navigation & role permissions", () => {
-  it("shows exact Milestone 2 screens per role from docs/PLAN.md", () => {
+  it("shows exact Milestone 3 screens per role from docs/PLAN.md", () => {
     expect(getNavItemsForRole("admin").map((i) => i.id)).toEqual([
       "products",
       "exchange-rates",
@@ -18,11 +22,19 @@ describe("shell navigation & role permissions", () => {
       "purchase-orders",
       "goods-receipts",
       "kardex",
+      "sales-orders",
+      "invoices",
+      "billing",
+      "balances",
     ]);
     expect(getNavItemsForRole("sales").map((i) => i.id)).toEqual([
       "products",
       "exchange-rates",
       "partners",
+      "sales-orders",
+      "invoices",
+      "billing",
+      "balances",
     ]);
     expect(getNavItemsForRole("purchasing").map((i) => i.id)).toEqual([
       "products",
@@ -31,6 +43,8 @@ describe("shell navigation & role permissions", () => {
       "purchase-orders",
       "goods-receipts",
       "kardex",
+      "billing",
+      "balances",
     ]);
     expect(getNavItemsForRole("warehouse").map((i) => i.id)).toEqual([
       "products",
@@ -38,6 +52,7 @@ describe("shell navigation & role permissions", () => {
       "purchase-orders",
       "goods-receipts",
       "kardex",
+      "sales-orders",
     ]);
   });
 
@@ -58,5 +73,17 @@ describe("shell navigation & role permissions", () => {
 
     expect(canWriteGoodsReceipts("warehouse")).toBe(true);
     expect(canWriteGoodsReceipts("purchasing")).toBe(false);
+
+    expect(canWriteSalesOrders("sales")).toBe(true);
+    expect(canWriteSalesOrders("warehouse")).toBe(false);
+
+    expect(canWriteInvoices("sales")).toBe(true);
+    expect(canWriteInvoices("warehouse")).toBe(false);
+
+    expect(canAccessReceipts("sales")).toBe(true);
+    expect(canAccessReceipts("purchasing")).toBe(false);
+
+    expect(canAccessPayments("purchasing")).toBe(true);
+    expect(canAccessPayments("sales")).toBe(false);
   });
 });

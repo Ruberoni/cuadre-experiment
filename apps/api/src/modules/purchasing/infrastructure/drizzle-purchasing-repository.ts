@@ -481,5 +481,40 @@ export function createDrizzlePurchasingRepository(db: DbExecutor): PurchasingRep
         .orderBy(asc(goodsReceiptLinesTable.lineNumber));
       return grToDomain(header, lines);
     },
+
+    async listIssuedGoodsReceipts() {
+      const headers = await db
+        .select()
+        .from(goodsReceiptsTable)
+        .where(eq(goodsReceiptsTable.status, "ISSUED"))
+        .orderBy(desc(goodsReceiptsTable.documentDate), desc(goodsReceiptsTable.createdAt));
+
+      if (headers.length === 0) return [];
+      const ids = headers.map((h) => h.id);
+      const allLines = await db
+        .select()
+        .from(goodsReceiptLinesTable)
+        .where(inArray(goodsReceiptLinesTable.goodsReceiptId, ids))
+        .orderBy(asc(goodsReceiptLinesTable.lineNumber));
+
+      const linesByGrId = new Map<string, GoodsReceiptLineRow[]>();
+      for (const line of allLines) {
+        const list = linesByGrId.get(line.goodsReceiptId) ?? [];
+        list.push(line);
+        linesByGrId.set(line.goodsReceiptId, list);
+      }
+
+      return headers.map((h) => grToDomain(h, linesByGrId.get(h.id) ?? []));
+    },
+
+    async updateGoodsReceiptOutstandingBalance(id, nextOutstandingBalanceMinor) {
+      await db
+        .update(goodsReceiptsTable)
+        .set({
+          outstandingBalanceMinor: nextOutstandingBalanceMinor,
+          updatedAt: new Date(),
+        })
+        .where(eq(goodsReceiptsTable.id, id));
+    },
   };
 }

@@ -6,7 +6,11 @@ export type NavPath =
   | "/partners"
   | "/purchase-orders"
   | "/goods-receipts"
-  | "/kardex";
+  | "/kardex"
+  | "/sales-orders"
+  | "/invoices"
+  | "/billing"
+  | "/balances";
 
 export type NavItem = {
   readonly id: string;
@@ -55,6 +59,30 @@ const NAV_ITEMS: readonly NavItem[] = [
     to: "/kardex",
     allowedRoles: ["admin", "purchasing", "warehouse"],
   },
+  {
+    id: "sales-orders",
+    label: "Pedidos",
+    to: "/sales-orders",
+    allowedRoles: ["admin", "sales", "warehouse"],
+  },
+  {
+    id: "invoices",
+    label: "Facturas",
+    to: "/invoices",
+    allowedRoles: ["admin", "sales"],
+  },
+  {
+    id: "billing",
+    label: "Cobros y pagos",
+    to: "/billing",
+    allowedRoles: ["admin", "sales", "purchasing"],
+  },
+  {
+    id: "balances",
+    label: "Saldos pendientes",
+    to: "/balances",
+    allowedRoles: ["admin", "sales", "purchasing"],
+  },
 ];
 
 export function getNavItemsForRole(role: Role): readonly NavItem[] {
@@ -83,4 +111,20 @@ export function canWritePurchaseOrders(role: Role): boolean {
 
 export function canWriteGoodsReceipts(role: Role): boolean {
   return role === "admin" || role === "warehouse";
+}
+
+export function canWriteSalesOrders(role: Role): boolean {
+  return role === "admin" || role === "sales";
+}
+
+export function canWriteInvoices(role: Role): boolean {
+  return role === "admin" || role === "sales";
+}
+
+export function canAccessReceipts(role: Role): boolean {
+  return role === "admin" || role === "sales";
+}
+
+export function canAccessPayments(role: Role): boolean {
+  return role === "admin" || role === "purchasing";
 }

@@ -4,11 +4,13 @@ import { cors } from "hono/cors";
 import { type AuthInstance, createAuth } from "./auth/auth.ts";
 import { type AppEnv, createSessionMiddleware } from "./auth/middleware.ts";
 import type { Database } from "./db/client.ts";
+import { createBillingRoutes } from "./modules/billing/index.ts";
 import { createCatalogRoutes } from "./modules/catalog/index.ts";
 import { createExchangeRatesRoutes } from "./modules/exchange-rates/index.ts";
 import { createInventoryRoutes } from "./modules/inventory/index.ts";
 import { createPartnersRoutes } from "./modules/partners/index.ts";
 import { createPurchasingRoutes } from "./modules/purchasing/index.ts";
+import { createSalesRoutes } from "./modules/sales/index.ts";
 
 const healthRoute = createRoute({
   method: "get",
@@ -85,6 +87,8 @@ export function createApp(db: Database, authInstance?: AuthInstance): OpenAPIHon
   app.route("/", createPartnersRoutes(db));
   app.route("/", createInventoryRoutes(db));
   app.route("/", createPurchasingRoutes(db));
+  app.route("/", createSalesRoutes(db));
+  app.route("/", createBillingRoutes(db));
 
   app.doc("/api/openapi.json", {
     openapi: "3.1.0",
