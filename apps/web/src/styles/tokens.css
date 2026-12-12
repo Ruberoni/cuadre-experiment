@@ -136,10 +136,17 @@
   }
 }
 
+@page {
+  size: letter portrait;
+  margin: 12mm;
+}
+
 @media print {
   body {
     min-width: 0;
     background-color: var(--surface);
     color: var(--foreground);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

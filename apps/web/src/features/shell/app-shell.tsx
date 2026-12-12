@@ -66,6 +66,7 @@ export function AppShell({ user }: AppShellProps) {
               <Link
                 key={item.id}
                 to={item.to}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex h-8 items-center gap-2 rounded-sm px-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive

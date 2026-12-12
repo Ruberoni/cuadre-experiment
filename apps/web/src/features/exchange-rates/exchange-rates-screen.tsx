@@ -257,6 +257,7 @@ export function ExchangeRatesScreen({ user }: ExchangeRatesScreenProps) {
                   value={rateInput}
                   onChange={(e) => setRateInput(e.target.value)}
                   className="text-right font-mono tabular-nums"
+                  aria-invalid={fieldError ? "true" : undefined}
                   required
                 />
                 {fieldError ? (

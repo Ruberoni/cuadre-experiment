@@ -21,15 +21,23 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await signIn(page, "admin@cuadre.test");
     await expect(page).toHaveURL(/\/products$/);
 
-    // Seed inbound stock (20 units of HAR-001 @ $1.00 USD exempt = $20.00 payable) via authenticated API
-    // so this spec is self-contained regardless of test execution order.
+    // Create a clean exempt product and seed 20 units @ $1.00 USD = $20.00 payable via API
+    // so this spec stays fully deterministic alongside the seeded demo dataset.
     const today = todayVenezuelaIsoDate();
     const setup = await page.evaluate(async (docDate: string) => {
-      const productsRes = await fetch("/api/products", { credentials: "include" });
-      const products = ((await productsRes.json()) as { items: { id: string; sku: string }[] })
-        .items;
-      const har = products.find((p) => p.sku === "HAR-001");
-      if (!har) throw new Error("HAR-001 not found");
+      const prodRes = await fetch("/api/products", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sku: "M3-HAR-001",
+          name: "Harina M3 Prueba 1 kg",
+          unitOfMeasure: "UNIT",
+          salePriceMinor: 145,
+          ivaRate: "EXEMPT",
+        }),
+      });
+      const har = ((await prodRes.json()) as { item: { id: string; sku: string } }).item;
 
       const partnersRes = await fetch("/api/partners", { credentials: "include" });
       const partners = (
@@ -87,7 +95,7 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
       return { grNumber: gr.receiptNumber };
     }, today);
 
-    // 1. Sales Orders: create & issue SO 1 (10 x HAR-001 @ $10,00 = $100,00) and SO 2 (5 x HAR-001 @ $2,00 = $10,00)
+    // 1. Sales Orders: create & issue SO 1 (10 x M3-HAR-001 @ $10,00 = $100,00) and SO 2 (5 x M3-HAR-001 @ $2,00 = $10,00)
     await page.getByRole("link", { name: "Pedidos" }).click();
     await expect(page).toHaveURL(/\/sales-orders$/);
     await expect(page.getByRole("heading", { name: "Pedidos" })).toBeVisible();
@@ -98,7 +106,7 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
       .getByLabel("Cliente")
       .selectOption({ label: "Supermercados El Ávila C.A. (G-20000110-0)" });
     const harOptionSo1 = await page
-      .locator("#so-line-product-0 option", { hasText: "HAR-001" })
+      .locator("#so-line-product-0 option", { hasText: "M3-HAR-001" })
       .getAttribute("value");
     expect(harOptionSo1).toBeTruthy();
     if (harOptionSo1) {
@@ -111,10 +119,13 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const so1Row = page.locator("tr", { hasText: "PED-000001" });
+    const so1Row = page
+      .locator("tr", { hasText: "Supermercados El Ávila C.A." })
+      .filter({ hasText: "$ 100,00" })
+      .first();
     await expect(so1Row).toBeVisible();
-    await expect(so1Row).toContainText("$ 100,00");
-    await so1Row.getByRole("button", { name: "Emitir PED-000001" }).click();
+    const so1Number = (await so1Row.locator("td").first().innerText()).trim();
+    await so1Row.getByRole("button", { name: `Emitir ${so1Number}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Emitir" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(so1Row).toContainText("Emitido");
@@ -132,22 +143,26 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const so2Row = page.locator("tr", { hasText: "PED-000002" });
+    const so2Row = page
+      .locator("tr", { hasText: "Supermercados El Ávila C.A." })
+      .filter({ hasText: "$ 10,00" })
+      .first();
     await expect(so2Row).toBeVisible();
-    await so2Row.getByRole("button", { name: "Emitir PED-000002" }).click();
+    const so2Number = (await so2Row.locator("td").first().innerText()).trim();
+    await so2Row.getByRole("button", { name: `Emitir ${so2Number}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Emitir" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(so2Row).toContainText("Emitido");
 
-    // 2. Invoices: create & issue USD Invoice (00000001) and VES Invoice (00000002)
+    // 2. Invoices: create & issue USD Invoice and VES Invoice
     await page.getByRole("link", { name: "Facturas" }).click();
     await expect(page).toHaveURL(/\/invoices$/);
     await expect(page.getByRole("heading", { name: "Facturas" })).toBeVisible();
 
-    // USD Invoice from PED-000001
+    // USD Invoice from SO1
     await page.getByRole("button", { name: "Nueva factura" }).click();
     const ped1Opt = await page
-      .locator("#inv-sales-order option", { hasText: "PED-000001" })
+      .locator("#inv-sales-order option", { hasText: so1Number })
       .getAttribute("value");
     expect(ped1Opt).toBeTruthy();
     if (ped1Opt) await page.locator("#inv-sales-order").selectOption(ped1Opt);
@@ -155,21 +170,23 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const inv1DraftRow = page.locator("tr", { hasText: "PED-000001" });
+    const inv1DraftRow = page.locator("tr", { hasText: so1Number });
     await expect(inv1DraftRow).toContainText("Sin asignar (borrador)");
-    await inv1DraftRow.getByRole("button", { name: "Emitir factura PED-000001" }).click();
+    await inv1DraftRow.getByRole("button", { name: `Emitir factura ${so1Number}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Emitir" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const inv1Row = page.locator("tr", { hasText: "00000001" });
+    const inv1Row = page.locator("tr", { hasText: so1Number });
     await expect(inv1Row).toBeVisible();
+    const inv1Number = (await inv1Row.locator("td").first().innerText()).trim();
+    expect(inv1Number).toMatch(/^\d{8}$/);
     await expect(inv1Row).toContainText("$ 100,00");
     await expect(inv1Row).toContainText("Bs. 4.000,00");
 
-    // VES Invoice from PED-000002 (5 x $2.00 * 40.00 = Bs. 400,00)
+    // VES Invoice from SO2 (5 x $2.00 * 40.00 = Bs. 400,00)
     await page.getByRole("button", { name: "Nueva factura" }).click();
     const ped2Opt = await page
-      .locator("#inv-sales-order option", { hasText: "PED-000002" })
+      .locator("#inv-sales-order option", { hasText: so2Number })
       .getAttribute("value");
     expect(ped2Opt).toBeTruthy();
     if (ped2Opt) await page.locator("#inv-sales-order").selectOption(ped2Opt);
@@ -177,20 +194,23 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const inv2DraftRow = page.locator("tr", { hasText: "PED-000002" });
-    await inv2DraftRow.getByRole("button", { name: "Emitir factura PED-000002" }).click();
+    const inv2DraftRow = page.locator("tr", { hasText: so2Number });
+    await inv2DraftRow.getByRole("button", { name: `Emitir factura ${so2Number}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Emitir" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const inv2Row = page.locator("tr", { hasText: "00000002" });
+    const inv2Row = page.locator("tr", { hasText: so2Number });
     await expect(inv2Row).toBeVisible();
+    const inv2Number = (await inv2Row.locator("td").first().innerText()).trim();
+    expect(inv2Number).toMatch(/^\d{8}$/);
+    expect(Number(inv2Number)).toBe(Number(inv1Number) + 1);
     await expect(inv2Row).toContainText("Bs. 400,00");
 
-    // 3. Inspect Invoice Detail & Browser Print View for 00000001
-    await inv1Row.getByRole("link", { name: "00000001", exact: true }).click();
+    // 3. Inspect Invoice Detail & Browser Print View for inv1
+    await inv1Row.getByRole("link", { name: inv1Number, exact: true }).click();
     await expect(page).toHaveURL(/\/invoices\/.+/);
     await expect(page.getByTestId("non-fiscal-banner")).toContainText("DOCUMENTO NO FISCAL");
-    await expect(page.getByTestId("invoice-number-display")).toHaveText("00000001");
+    await expect(page.getByTestId("invoice-number-display")).toHaveText(inv1Number);
     await expect(page.getByTestId("invoice-customer-name")).toHaveText(
       "Supermercados El Ávila C.A.",
     );
@@ -198,28 +218,28 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await expect(page.getByTestId("invoice-total-display")).toHaveText("$ 100,00");
     await expect(page.getByTestId("invoice-ves-equivalent")).toContainText("Bs. 4.000,00");
 
-    // 4. Verify Kardex outbound movements for HAR-001 (20 in - 10 out - 5 out = 5 on hand @ $1.00)
+    // 4. Verify Kardex outbound movements for M3-HAR-001 (20 in - 10 out - 5 out = 5 on hand @ $1.00)
     await page.getByRole("link", { name: "Kardex" }).click();
     await expect(page).toHaveURL(/\/kardex$/);
     const harKardexOpt = await page
-      .locator("#kardex-product-select option", { hasText: "HAR-001" })
+      .locator("#kardex-product-select option", { hasText: "M3-HAR-001" })
       .getAttribute("value");
     if (harKardexOpt) await page.locator("#kardex-product-select").selectOption(harKardexOpt);
 
     await expect(page.getByTestId("kardex-on-hand")).toContainText("5");
     await expect(page.getByTestId("kardex-average-cost")).toContainText("$ 1,00");
     await expect(page.getByTestId("kardex-total-value")).toContainText("$ 5,00");
-    await expect(page.locator("tr", { hasText: "00000001" })).toContainText("Salida");
-    await expect(page.locator("tr", { hasText: "00000002" })).toContainText("Salida");
+    await expect(page.locator("tr", { hasText: inv1Number })).toContainText("Salida");
+    await expect(page.locator("tr", { hasText: inv2Number })).toContainText("Salida");
 
-    // 5. Receipts with IGTF 3% on USD + partial VES receipt settling 00000001
+    // 5. Receipts with IGTF 3% on USD + partial VES receipt settling inv1
     await page.getByRole("link", { name: "Cobros y pagos" }).click();
     await expect(page).toHaveURL(/\/billing$/);
 
     // Partial USD receipt ($ 40,00 -> IGTF $ 1,20 -> Total charged $ 41,20)
     await page.getByRole("button", { name: "Nuevo cobro" }).click();
     const inv1BillingOpt = await page
-      .locator("#receipt-invoice option", { hasText: "00000001" })
+      .locator("#receipt-invoice option", { hasText: inv1Number })
       .getAttribute("value");
     expect(inv1BillingOpt).toBeTruthy();
     if (inv1BillingOpt) await page.locator("#receipt-invoice").selectOption(inv1BillingOpt);
@@ -230,10 +250,10 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const cob1Row = page.locator("tr", { hasText: "COB-000001" });
+    const cob1Row = page.locator("tr", { hasText: inv1Number }).filter({ hasText: "$ 41,20" });
     await expect(cob1Row).toContainText("$ 1,20");
-    await expect(cob1Row).toContainText("$ 41,20");
-    await cob1Row.getByRole("button", { name: "Emitir COB-000001" }).click();
+    const cob1Number = (await cob1Row.locator("td").first().innerText()).trim();
+    await cob1Row.getByRole("button", { name: `Emitir ${cob1Number}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Emitir" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(cob1Row).toContainText("Emitido");
@@ -247,8 +267,9 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const cob2Row = page.locator("tr", { hasText: "COB-000002" });
-    await cob2Row.getByRole("button", { name: "Emitir COB-000002" }).click();
+    const cob2Row = page.locator("tr", { hasText: inv1Number }).filter({ hasText: "Bs. 2.400,00" });
+    const cob2Number = (await cob2Row.locator("td").first().innerText()).trim();
+    await cob2Row.getByRole("button", { name: `Emitir ${cob2Number}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Emitir" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(cob2Row).toContainText("Emitido");
@@ -267,21 +288,23 @@ test.describe("Milestone 3: Sales Orders, USD & VES Invoices, Outbound Kardex, R
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    const pag1Row = page.locator("tr", { hasText: "PAG-000001" });
-    await pag1Row.getByRole("button", { name: "Emitir PAG-000001" }).click();
+    const pag1Row = page.locator("tr", { hasText: setup.grNumber });
+    const pag1Number = (await pag1Row.locator("td").first().innerText()).trim();
+    await pag1Row.getByRole("button", { name: `Emitir ${pag1Number}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Emitir" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(pag1Row).toContainText("Emitido");
 
-    // 7. Outstanding Balances: verify Por cobrar (00000001 Saldado, 00000002 Pendiente Bs. 400,00) & Por pagar
+    // 7. Outstanding Balances: verify Por cobrar (inv1 Saldado, inv2 Pendiente Bs. 400,00) & Por pagar (Saldado)
     await page.getByRole("link", { name: "Saldos pendientes" }).click();
     await expect(page).toHaveURL(/\/balances$/);
-    await expect(page.getByTestId("balances-usd-total")).toHaveText("$ 0,00");
-    await expect(page.getByTestId("balances-ves-total")).toHaveText("Bs. 400,00");
-    await expect(page.locator("tr", { hasText: "00000001" })).toContainText("Saldado");
-    await expect(page.locator("tr", { hasText: "00000002" })).toContainText("Pendiente");
+    await expect(page.locator("tr", { hasText: inv1Number })).toContainText("Saldado");
+    await expect(page.locator("tr", { hasText: inv1Number })).toContainText("$ 0,00");
+    await expect(page.locator("tr", { hasText: inv2Number })).toContainText("Pendiente");
+    await expect(page.locator("tr", { hasText: inv2Number })).toContainText("Bs. 400,00");
 
     await page.getByRole("tab", { name: "Por pagar" }).click();
     await expect(page.locator("tr", { hasText: setup.grNumber })).toContainText("Saldado");
+    await expect(page.locator("tr", { hasText: setup.grNumber })).toContainText("$ 0,00");
   });
 });

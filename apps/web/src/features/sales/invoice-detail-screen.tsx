@@ -227,7 +227,7 @@ export function InvoiceDetailScreen({ user, invoiceId }: InvoiceDetailScreenProp
         </div>
 
         {/* Customer Snapshot Block */}
-        <div className="rounded-sm border border-border p-3 text-xs">
+        <div className="rounded-sm border border-border p-3 text-xs print:break-inside-avoid">
           <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-foreground-muted">
             Datos del cliente
           </div>
@@ -302,7 +302,7 @@ export function InvoiceDetailScreen({ user, invoiceId }: InvoiceDetailScreenProp
         </div>
 
         {/* Tax Breakdown & Totals (IVA per taxable base, VES equivalent for USD invoices) */}
-        <div className="flex items-start justify-between gap-6">
+        <div className="flex items-start justify-between gap-6 print:break-inside-avoid">
           <div className="max-w-md space-y-1 text-xs text-foreground-muted">
             {inv.notes ? (
               <div>

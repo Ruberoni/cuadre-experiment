@@ -318,7 +318,7 @@ export function SalesOrdersScreen({ user }: SalesOrdersScreenProps) {
         accessorKey: "orderNumber",
         header: "Pedido",
         cell: ({ row }) => (
-          <span className="font-mono text-xs font-medium text-foreground">
+          <span className="whitespace-nowrap font-mono text-xs font-medium text-foreground">
             {row.original.orderNumber}
           </span>
         ),
@@ -327,9 +327,14 @@ export function SalesOrdersScreen({ user }: SalesOrdersScreenProps) {
         accessorKey: "customerLegalName",
         header: "Cliente",
         cell: ({ row }) => (
-          <div>
-            <div className="font-medium text-foreground">{row.original.customerLegalName}</div>
-            <div className="font-mono text-xs text-foreground-muted">
+          <div className="max-w-44 leading-tight">
+            <div
+              className="truncate text-xs font-medium text-foreground"
+              title={row.original.customerLegalName}
+            >
+              {row.original.customerLegalName}
+            </div>
+            <div className="whitespace-nowrap font-mono text-xs text-foreground-muted">
               {row.original.customerRif}
             </div>
           </div>
@@ -339,7 +344,7 @@ export function SalesOrdersScreen({ user }: SalesOrdersScreenProps) {
         accessorKey: "documentDate",
         header: "Fecha",
         cell: ({ row }) => (
-          <span className="tabular-nums text-foreground">
+          <span className="whitespace-nowrap tabular-nums text-foreground">
             {formatDateEsVe(row.original.documentDate)}
           </span>
         ),
@@ -358,27 +363,27 @@ export function SalesOrdersScreen({ user }: SalesOrdersScreenProps) {
       },
       {
         accessorKey: "subtotalUsdMinor",
-        header: () => <span className="block text-right">Subtotal ($)</span>,
+        header: () => <span className="block whitespace-nowrap text-right">Subtotal ($)</span>,
         cell: ({ row }) => (
-          <span className="block text-right tabular-nums text-foreground">
+          <span className="block whitespace-nowrap text-right tabular-nums text-foreground">
             {formatMoney({ amountMinor: row.original.subtotalUsdMinor, currency: "USD" })}
           </span>
         ),
       },
       {
         accessorKey: "ivaTotalUsdMinor",
-        header: () => <span className="block text-right">IVA ($)</span>,
+        header: () => <span className="block whitespace-nowrap text-right">IVA ($)</span>,
         cell: ({ row }) => (
-          <span className="block text-right tabular-nums text-foreground-muted">
+          <span className="block whitespace-nowrap text-right tabular-nums text-foreground-muted">
             {formatMoney({ amountMinor: row.original.ivaTotalUsdMinor, currency: "USD" })}
           </span>
         ),
       },
       {
         accessorKey: "totalUsdMinor",
-        header: () => <span className="block text-right">Total ($)</span>,
+        header: () => <span className="block whitespace-nowrap text-right">Total ($)</span>,
         cell: ({ row }) => (
-          <span className="block text-right font-medium tabular-nums text-foreground">
+          <span className="block whitespace-nowrap text-right font-medium tabular-nums text-foreground">
             {formatMoney({ amountMinor: row.original.totalUsdMinor, currency: "USD" })}
           </span>
         ),
@@ -409,7 +414,7 @@ export function SalesOrdersScreen({ user }: SalesOrdersScreenProps) {
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() => setConfirmIssueSo(so)}
                     aria-label={`Emitir ${so.orderNumber}`}
@@ -422,8 +427,9 @@ export function SalesOrdersScreen({ user }: SalesOrdersScreenProps) {
                     size="sm"
                     onClick={() => deleteMutation.mutate(so.id)}
                     aria-label={`Eliminar ${so.orderNumber}`}
+                    disabled={deleteMutation.isPending}
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
                   </Button>
                 </>
               ) : null}
@@ -570,7 +576,7 @@ export function SalesOrdersScreen({ user }: SalesOrdersScreenProps) {
                             return (
                               <option key={p.id} value={p.id}>
                                 {p.sku} — {p.name} ({UNIT_OF_MEASURE_LABELS[p.unitOfMeasure]},
-                                Exist.: {qtyLabel})
+                                Existencia: {qtyLabel})
                               </option>
                             );
                           })}
@@ -623,7 +629,7 @@ export function SalesOrdersScreen({ user }: SalesOrdersScreenProps) {
                           onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}
                           aria-label={`Quitar línea ${idx + 1}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
                         </Button>
                       </div>
                     </div>

@@ -285,7 +285,7 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
         accessorKey: "orderNumber",
         header: "N.º",
         cell: ({ row }) => (
-          <span className="font-mono text-xs font-medium text-foreground">
+          <span className="whitespace-nowrap font-mono text-xs font-medium text-foreground">
             {row.original.orderNumber}
           </span>
         ),
@@ -294,7 +294,7 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
         accessorKey: "documentDate",
         header: "Fecha",
         cell: ({ row }) => (
-          <span className="tabular-nums text-foreground">
+          <span className="whitespace-nowrap tabular-nums text-foreground">
             {formatDateEsVe(row.original.documentDate)}
           </span>
         ),
@@ -303,9 +303,14 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
         accessorKey: "supplierLegalName",
         header: "Proveedor",
         cell: ({ row }) => (
-          <div>
-            <div className="font-medium text-foreground">{row.original.supplierLegalName}</div>
-            <div className="font-mono text-xs text-foreground-muted">
+          <div className="max-w-44 leading-tight">
+            <div
+              className="truncate text-xs font-medium text-foreground"
+              title={row.original.supplierLegalName}
+            >
+              {row.original.supplierLegalName}
+            </div>
+            <div className="whitespace-nowrap font-mono text-xs text-foreground-muted">
               {row.original.supplierRif}
             </div>
           </div>
@@ -320,7 +325,7 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
         accessorKey: "totalMinor",
         header: () => <span className="block text-right">Total</span>,
         cell: ({ row }) => (
-          <span className="block text-right font-medium tabular-nums text-foreground">
+          <span className="block whitespace-nowrap text-right font-medium tabular-nums text-foreground">
             {formatMoney({
               amountMinor: row.original.totalMinor,
               currency: row.original.currency,
@@ -332,11 +337,11 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
         accessorKey: "status",
         header: "Estado",
         cell: ({ row }) => (
-          <div className="flex items-center gap-1">
-            <Badge variant={row.original.status === "ISSUED" ? "primary" : "warning"}>
+          <div className="flex items-center gap-1.5">
+            <Badge variant={row.original.status === "ISSUED" ? "success" : "default"}>
               {DOCUMENT_STATUS_LABELS[row.original.status]}
             </Badge>
-            {row.original.closedByGoodsReceiptId ? <Badge variant="success">Recibida</Badge> : null}
+            {row.original.closedByGoodsReceiptId ? <Badge variant="primary">Recibida</Badge> : null}
           </div>
         ),
       },
@@ -395,6 +400,13 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
     [canWrite, deleteMutation, openEdit],
   );
 
+  const loadError =
+    ordersQuery.error instanceof ApiRequestError
+      ? getApiErrorMessage(ordersQuery.error.code)
+      : ordersQuery.error
+        ? getApiErrorMessage("UNKNOWN_ERROR")
+        : null;
+
   return (
     <section aria-labelledby="purchase-orders-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-4">
@@ -425,6 +437,7 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
       </div>
 
       {actionError ? <Alert variant="destructive">{actionError}</Alert> : null}
+      {loadError ? <Alert variant="destructive">{loadError}</Alert> : null}
 
       {ordersQuery.isLoading ? (
         <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
@@ -500,6 +513,7 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
                     id="po-date"
                     type="date"
                     value={documentDate}
+                    max={todayVenezuelaIsoDate()}
                     onChange={(e) => setDocumentDate(e.target.value)}
                     required
                   />
@@ -608,7 +622,7 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
 
               <div className="flex items-start justify-between gap-4 border-t border-border pt-3">
                 <div className="flex-1 space-y-1">
-                  <Label htmlFor="po-notes">Observaciones (opcional)</Label>
+                  <Label htmlFor="po-notes">Notas (opcional)</Label>
                   <Input
                     id="po-notes"
                     value={notes}
@@ -659,7 +673,7 @@ export function PurchaseOrdersScreen({ user }: PurchaseOrdersScreenProps) {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <span>Orden de compra {viewingPo.orderNumber}</span>
-                  <Badge variant={viewingPo.status === "ISSUED" ? "primary" : "warning"}>
+                  <Badge variant={viewingPo.status === "ISSUED" ? "success" : "default"}>
                     {DOCUMENT_STATUS_LABELS[viewingPo.status]}
                   </Badge>
                 </DialogTitle>

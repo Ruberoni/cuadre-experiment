@@ -258,6 +258,7 @@ export function PartnersScreen({ user }: PartnersScreenProps) {
                 type="button"
                 size="sm"
                 variant={typeFilter === "all" ? "default" : "outline"}
+                aria-pressed={typeFilter === "all"}
                 onClick={() => setTypeFilter("all")}
               >
                 Todos
@@ -266,6 +267,7 @@ export function PartnersScreen({ user }: PartnersScreenProps) {
                 type="button"
                 size="sm"
                 variant={typeFilter === "supplier" ? "default" : "outline"}
+                aria-pressed={typeFilter === "supplier"}
                 onClick={() => setTypeFilter("supplier")}
               >
                 Proveedores
@@ -274,6 +276,7 @@ export function PartnersScreen({ user }: PartnersScreenProps) {
                 type="button"
                 size="sm"
                 variant={typeFilter === "customer" ? "default" : "outline"}
+                aria-pressed={typeFilter === "customer"}
                 onClick={() => setTypeFilter("customer")}
               >
                 Clientes
@@ -300,7 +303,11 @@ export function PartnersScreen({ user }: PartnersScreenProps) {
         <DataTable
           columns={columns}
           data={partnersQuery.data?.items ?? []}
-          emptyMessage="No hay terceros registrados."
+          emptyMessage={
+            search.trim().length > 0
+              ? "No se encontraron terceros para esa búsqueda."
+              : "No hay terceros registrados."
+          }
         />
       )}
 
@@ -361,25 +368,25 @@ export function PartnersScreen({ user }: PartnersScreenProps) {
               <span className="text-xs font-medium text-foreground">Tipo de tercero</span>
               <div className="flex items-center gap-4 pt-1">
                 {canSuppliers ? (
-                  <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  <label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm text-foreground">
                     <input
                       type="checkbox"
                       checked={isSupplier}
                       onChange={(e) => setIsSupplier(e.target.checked)}
                       disabled={!canBoth}
-                      className="h-4 w-4 accent-primary"
+                      className="h-4 w-4 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                     <span>Proveedor</span>
                   </label>
                 ) : null}
                 {canCustomers ? (
-                  <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  <label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm text-foreground">
                     <input
                       type="checkbox"
                       checked={isCustomer}
                       onChange={(e) => setIsCustomer(e.target.checked)}
                       disabled={!canBoth}
-                      className="h-4 w-4 accent-primary"
+                      className="h-4 w-4 accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                     <span>Cliente</span>
                   </label>

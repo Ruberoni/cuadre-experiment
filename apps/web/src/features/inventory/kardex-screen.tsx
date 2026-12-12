@@ -153,10 +153,11 @@ export function KardexScreen() {
     [allowDecimals],
   );
 
+  const firstError = kardexQuery.error ?? productsQuery.error ?? balancesQuery.error;
   const errorMessage =
-    kardexQuery.error instanceof ApiRequestError
-      ? getApiErrorMessage(kardexQuery.error.code)
-      : kardexQuery.error
+    firstError instanceof ApiRequestError
+      ? getApiErrorMessage(firstError.code)
+      : firstError
         ? getApiErrorMessage("UNKNOWN_ERROR")
         : null;
 
@@ -174,23 +175,28 @@ export function KardexScreen() {
           </p>
         </div>
 
-        <div className="w-96 space-y-1">
+        <div className="w-[28rem] space-y-1">
           <Label htmlFor="kardex-product-select">Producto</Label>
           <select
             id="kardex-product-select"
             value={selectedProductId}
             onChange={(e) => setSelectedProductId(e.target.value)}
-            className="flex h-8 w-full rounded-sm border border-border-strong bg-surface px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={products.length === 0}
+            className="flex h-8 w-full rounded-sm border border-border-strong bg-surface px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-70"
           >
-            {products.map((p) => {
-              const onHand = balancesByProductId.get(p.id) ?? 0;
-              return (
-                <option key={p.id} value={p.id}>
-                  {p.sku} — {p.name} (Exist.:{" "}
-                  {formatQuantityEsVe(onHand, unitOfMeasureAllowsDecimals(p.unitOfMeasure))})
-                </option>
-              );
-            })}
+            {products.length === 0 ? (
+              <option value="">No hay productos registrados</option>
+            ) : (
+              products.map((p) => {
+                const onHand = balancesByProductId.get(p.id) ?? 0;
+                return (
+                  <option key={p.id} value={p.id}>
+                    {p.sku} — {p.name} (Existencia:{" "}
+                    {formatQuantityEsVe(onHand, unitOfMeasureAllowsDecimals(p.unitOfMeasure))})
+                  </option>
+                );
+              })
+            )}
           </select>
         </div>
       </div>
@@ -248,7 +254,7 @@ export function KardexScreen() {
 
       {errorMessage ? <Alert variant="destructive">{errorMessage}</Alert> : null}
 
-      {kardexQuery.isLoading ? (
+      {productsQuery.isLoading || kardexQuery.isLoading ? (
         <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
           Cargando movimientos de inventario...
         </div>
@@ -256,7 +262,11 @@ export function KardexScreen() {
         <DataTable
           columns={columns}
           data={kardexQuery.data?.movements ?? []}
-          emptyMessage="No hay movimientos de inventario registrados para este producto."
+          emptyMessage={
+            products.length === 0
+              ? "No hay productos registrados para consultar el Kardex."
+              : "No hay movimientos de inventario registrados para este producto."
+          }
         />
       )}
     </section>

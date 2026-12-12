@@ -3,7 +3,7 @@ import { Client } from "pg";
 import type { createApp } from "../app.ts";
 import { createDb, type Database } from "../db/client.ts";
 import { runMigrations } from "../db/migrate.ts";
-import { DEMO_PASSWORD, seedDatabase } from "../db/seed.ts";
+import { DEMO_PASSWORD, seedDemoUsers } from "../db/seed.ts";
 
 export function getTestDatabaseUrl(): string {
   return process.env.TEST_DATABASE_URL ?? "postgres://cuadre:cuadre@localhost:5433/cuadre_test";
@@ -37,7 +37,7 @@ export async function setupTestDb(): Promise<{
   await ensureDatabaseExists(url);
   await runMigrations(url);
   const { db, pool } = createDb(url);
-  await seedDatabase(db);
+  await seedDemoUsers(db);
 
   return {
     db,

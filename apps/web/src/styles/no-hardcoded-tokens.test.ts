@@ -48,4 +48,28 @@ describe("Design System token discipline (ADR-012)", () => {
 
     expect(violations).toEqual([]);
   });
+
+  it("contains no raw Intl or toFixed/toLocaleString formatting outside src/lib/format", () => {
+    const RAW_FORMAT_RE =
+      /\bIntl\.(?:NumberFormat|DateTimeFormat)\b|\.(?:toFixed|toLocaleString|toLocaleDateString|toLocaleTimeString)\s*\(/g;
+
+    const files = collectFiles(SRC_DIR).filter((filePath) => {
+      const normalized = filePath.replaceAll("\\", "/");
+      if (normalized.includes("/lib/format/")) return false;
+      if (normalized.endsWith(".test.ts") || normalized.endsWith(".test.tsx")) return false;
+      return /\.(ts|tsx)$/.test(normalized);
+    });
+
+    const violations: string[] = [];
+
+    for (const filePath of files) {
+      const content = readFileSync(filePath, "utf8");
+      const rel = path.relative(SRC_DIR, filePath).replaceAll("\\", "/");
+      for (const match of content.matchAll(RAW_FORMAT_RE)) {
+        violations.push(`${rel}: raw formatting "${match[0]}"`);
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
 });

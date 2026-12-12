@@ -1,10 +1,26 @@
 import type { DocumentCurrency, DocumentStatus } from "@cuadre/contracts";
 import { err, ok, type Result } from "@cuadre/shared-kernel";
 import type { DbExecutor } from "../../db/client.ts";
+import {
+  createGoodsReceipt,
+  createPurchaseOrder,
+  issueGoodsReceipt,
+  issuePurchaseOrder,
+  listGoodsReceipts,
+  listPurchaseOrders,
+} from "./application/use-cases.ts";
 import { createPurchasingRoutes } from "./http/purchasing.routes.ts";
 import { createDrizzlePurchasingRepository } from "./infrastructure/drizzle-purchasing-repository.ts";
 
-export { createPurchasingRoutes };
+export {
+  createGoodsReceipt,
+  createPurchaseOrder,
+  createPurchasingRoutes,
+  issueGoodsReceipt,
+  issuePurchaseOrder,
+  listGoodsReceipts,
+  listPurchaseOrders,
+};
 export type {
   GoodsReceipt,
   GoodsReceiptLine,
