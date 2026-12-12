@@ -1,10 +1,26 @@
 import type { DocumentCurrency, DocumentStatus } from "@cuadre/contracts";
 import { err, ok, type Result } from "@cuadre/shared-kernel";
 import type { DbExecutor } from "../../db/client.ts";
+import {
+  createInvoice,
+  createSalesOrder,
+  issueInvoice,
+  issueSalesOrder,
+  listInvoices,
+  listSalesOrders,
+} from "./application/use-cases.ts";
 import { createSalesRoutes } from "./http/sales.routes.ts";
 import { createDrizzleSalesRepository } from "./infrastructure/drizzle-sales-repository.ts";
 
-export { createSalesRoutes };
+export {
+  createInvoice,
+  createSalesOrder,
+  createSalesRoutes,
+  issueInvoice,
+  issueSalesOrder,
+  listInvoices,
+  listSalesOrders,
+};
 export type { Invoice, InvoiceLine, SalesOrder, SalesOrderLine } from "./domain/sales.ts";
 
 export type InvoiceBillingView = {

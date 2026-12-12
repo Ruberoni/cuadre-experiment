@@ -488,8 +488,13 @@ export function BillingScreen({
         accessorKey: "customerLegalName",
         header: "Cliente",
         cell: ({ row }) => (
-          <div>
-            <div className="font-medium text-foreground">{row.original.customerLegalName}</div>
+          <div className="max-w-40 leading-tight">
+            <div
+              className="truncate text-xs font-medium text-foreground"
+              title={row.original.customerLegalName}
+            >
+              {row.original.customerLegalName}
+            </div>
             <div className="whitespace-nowrap font-mono text-xs text-foreground-muted">
               {row.original.customerRif}
             </div>
@@ -585,7 +590,7 @@ export function BillingScreen({
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => setConfirmIssueReceipt(r)}
                 aria-label={`Emitir ${r.receiptNumber}`}
@@ -598,8 +603,9 @@ export function BillingScreen({
                 size="sm"
                 onClick={() => deleteReceiptMutation.mutate(r.id)}
                 aria-label={`Eliminar ${r.receiptNumber}`}
+                disabled={deleteReceiptMutation.isPending}
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
               </Button>
             </div>
           );
@@ -638,8 +644,13 @@ export function BillingScreen({
         accessorKey: "supplierLegalName",
         header: "Proveedor",
         cell: ({ row }) => (
-          <div>
-            <div className="font-medium text-foreground">{row.original.supplierLegalName}</div>
+          <div className="max-w-52 leading-tight">
+            <div
+              className="truncate text-xs font-medium text-foreground"
+              title={row.original.supplierLegalName}
+            >
+              {row.original.supplierLegalName}
+            </div>
             <div className="whitespace-nowrap font-mono text-xs text-foreground-muted">
               {row.original.supplierRif}
             </div>
@@ -708,7 +719,7 @@ export function BillingScreen({
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => setConfirmIssuePayment(p)}
                 aria-label={`Emitir ${p.paymentNumber}`}
@@ -721,8 +732,9 @@ export function BillingScreen({
                 size="sm"
                 onClick={() => deletePaymentMutation.mutate(p.id)}
                 aria-label={`Eliminar ${p.paymentNumber}`}
+                disabled={deletePaymentMutation.isPending}
               >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
               </Button>
             </div>
           );
@@ -731,6 +743,14 @@ export function BillingScreen({
     ],
     [deletePaymentMutation, openEditPayment],
   );
+
+  const activeLoadError = activeTab === "receipts" ? receiptsQuery.error : paymentsQuery.error;
+  const loadErrorMessage =
+    activeLoadError instanceof ApiRequestError
+      ? getApiErrorMessage(activeLoadError.code)
+      : activeLoadError
+        ? getApiErrorMessage("UNKNOWN_ERROR")
+        : null;
 
   return (
     <section aria-labelledby="billing-heading" className="space-y-4">
@@ -762,11 +782,17 @@ export function BillingScreen({
       </div>
 
       {/* Role-filtered tabs */}
-      <div className="flex gap-2 border-b border-border pb-2" role="tablist">
+      <div
+        className="flex gap-2 border-b border-border pb-2"
+        role="tablist"
+        aria-label="Tipo de operación"
+      >
         {allowReceipts ? (
           <Button
+            id="billing-tab-receipts"
             role="tab"
             aria-selected={activeTab === "receipts"}
+            aria-controls="billing-panel-receipts"
             variant={activeTab === "receipts" ? "default" : "outline"}
             size="sm"
             onClick={() => {
@@ -779,8 +805,10 @@ export function BillingScreen({
         ) : null}
         {allowPayments ? (
           <Button
+            id="billing-tab-payments"
             role="tab"
             aria-selected={activeTab === "payments"}
+            aria-controls="billing-panel-payments"
             variant={activeTab === "payments" ? "default" : "outline"}
             size="sm"
             onClick={() => {
@@ -794,33 +822,38 @@ export function BillingScreen({
       </div>
 
       {actionError ? <Alert variant="destructive">{actionError}</Alert> : null}
+      {loadErrorMessage ? <Alert variant="destructive">{loadErrorMessage}</Alert> : null}
 
       {activeTab === "receipts" && allowReceipts ? (
-        receiptsQuery.isLoading ? (
-          <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
-            Cargando cobros...
-          </div>
-        ) : (
-          <DataTable
-            columns={receiptColumns}
-            data={receiptsQuery.data?.items ?? []}
-            emptyMessage="No hay cobros registrados."
-          />
-        )
+        <div role="tabpanel" id="billing-panel-receipts" aria-labelledby="billing-tab-receipts">
+          {receiptsQuery.isLoading ? (
+            <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
+              Cargando cobros...
+            </div>
+          ) : (
+            <DataTable
+              columns={receiptColumns}
+              data={receiptsQuery.data?.items ?? []}
+              emptyMessage="No hay cobros registrados."
+            />
+          )}
+        </div>
       ) : null}
 
       {activeTab === "payments" && allowPayments ? (
-        paymentsQuery.isLoading ? (
-          <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
-            Cargando pagos...
-          </div>
-        ) : (
-          <DataTable
-            columns={paymentColumns}
-            data={paymentsQuery.data?.items ?? []}
-            emptyMessage="No hay pagos registrados."
-          />
-        )
+        <div role="tabpanel" id="billing-panel-payments" aria-labelledby="billing-tab-payments">
+          {paymentsQuery.isLoading ? (
+            <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
+              Cargando pagos...
+            </div>
+          ) : (
+            <DataTable
+              columns={paymentColumns}
+              data={paymentsQuery.data?.items ?? []}
+              emptyMessage="No hay pagos registrados."
+            />
+          )}
+        </div>
       ) : null}
 
       {/* Create / Edit Receipt Dialog */}
@@ -870,6 +903,11 @@ export function BillingScreen({
                     </option>
                   ))}
                 </select>
+                {openInvoices.length === 0 ? (
+                  <p className="text-xs text-foreground-muted">
+                    No hay facturas emitidas con saldo pendiente.
+                  </p>
+                ) : null}
               </div>
             ) : (
               <div className="rounded-sm border border-border bg-surface-muted p-2.5 text-xs">
@@ -1060,6 +1098,11 @@ export function BillingScreen({
                     </option>
                   ))}
                 </select>
+                {openGoodsReceipts.length === 0 ? (
+                  <p className="text-xs text-foreground-muted">
+                    No hay recepciones de mercancía emitidas con saldo pendiente.
+                  </p>
+                ) : null}
               </div>
             ) : (
               <div className="rounded-sm border border-border bg-surface-muted p-2.5 text-xs">

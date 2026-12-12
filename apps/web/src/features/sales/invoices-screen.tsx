@@ -205,8 +205,13 @@ export function InvoicesScreen({ user }: InvoicesScreenProps) {
         accessorKey: "customerLegalName",
         header: "Cliente",
         cell: ({ row }) => (
-          <div>
-            <div className="font-medium text-foreground">{row.original.customerLegalName}</div>
+          <div className="max-w-52 leading-tight">
+            <div
+              className="truncate text-xs font-medium text-foreground"
+              title={row.original.customerLegalName}
+            >
+              {row.original.customerLegalName}
+            </div>
             <div className="whitespace-nowrap font-mono text-xs text-foreground-muted">
               {row.original.customerRif}
             </div>
@@ -303,7 +308,7 @@ export function InvoicesScreen({ user }: InvoicesScreenProps) {
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     onClick={() => setConfirmIssueInv(inv)}
                     aria-label={`Emitir factura ${labelRef}`}
@@ -316,8 +321,9 @@ export function InvoicesScreen({ user }: InvoicesScreenProps) {
                     size="sm"
                     onClick={() => deleteMutation.mutate(inv.id)}
                     aria-label={`Eliminar factura ${labelRef}`}
+                    disabled={deleteMutation.isPending}
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
                   </Button>
                 </>
               ) : null}

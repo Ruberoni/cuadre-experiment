@@ -2,10 +2,14 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Link,
   Outlet,
   useNavigate,
 } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useEffect } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { LoginScreen } from "@/features/auth/login-screen";
 import { useCurrentUser } from "@/features/auth/use-current-user";
 import { BillingScreen } from "@/features/billing/billing-screen";
@@ -20,10 +24,32 @@ import { InvoiceDetailScreen } from "@/features/sales/invoice-detail-screen";
 import { InvoicesScreen } from "@/features/sales/invoices-screen";
 import { SalesOrdersScreen } from "@/features/sales/sales-orders-screen";
 import { AppShell } from "@/features/shell/app-shell";
+import { canAccessRoute, type NavPath } from "@/features/shell/navigation";
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
 });
+
+function RoleGuard({ path, children }: { readonly path: NavPath; readonly children: ReactNode }) {
+  const { data: user } = useCurrentUser();
+  if (!user) return null;
+  if (!canAccessRoute(user.role, path)) {
+    return (
+      <section aria-labelledby="forbidden-heading" className="space-y-4">
+        <h1 id="forbidden-heading" className="text-xl font-semibold tracking-tight text-foreground">
+          Acceso restringido
+        </h1>
+        <Alert variant="destructive">
+          No tienes permisos para acceder a esta sección con tu rol actual.
+        </Alert>
+        <Button variant="outline" size="sm" asChild>
+          <Link to="/products">Volver a Productos</Link>
+        </Button>
+      </section>
+    );
+  }
+  return <>{children}</>;
+}
 
 function LoginRouteComponent() {
   const navigate = useNavigate();
@@ -70,56 +96,92 @@ function AuthenticatedLayout() {
 function ProductsRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <ProductsScreen user={user} />;
+  return (
+    <RoleGuard path="/products">
+      <ProductsScreen user={user} />
+    </RoleGuard>
+  );
 }
 
 function ExchangeRatesRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <ExchangeRatesScreen user={user} />;
+  return (
+    <RoleGuard path="/exchange-rates">
+      <ExchangeRatesScreen user={user} />
+    </RoleGuard>
+  );
 }
 
 function PartnersRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <PartnersScreen user={user} />;
+  return (
+    <RoleGuard path="/partners">
+      <PartnersScreen user={user} />
+    </RoleGuard>
+  );
 }
 
 function PurchaseOrdersRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <PurchaseOrdersScreen user={user} />;
+  return (
+    <RoleGuard path="/purchase-orders">
+      <PurchaseOrdersScreen user={user} />
+    </RoleGuard>
+  );
 }
 
 function GoodsReceiptsRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <GoodsReceiptsScreen user={user} />;
+  return (
+    <RoleGuard path="/goods-receipts">
+      <GoodsReceiptsScreen user={user} />
+    </RoleGuard>
+  );
 }
 
 function KardexRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <KardexScreen />;
+  return (
+    <RoleGuard path="/kardex">
+      <KardexScreen />
+    </RoleGuard>
+  );
 }
 
 function SalesOrdersRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <SalesOrdersScreen user={user} />;
+  return (
+    <RoleGuard path="/sales-orders">
+      <SalesOrdersScreen user={user} />
+    </RoleGuard>
+  );
 }
 
 function InvoicesRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <InvoicesScreen user={user} />;
+  return (
+    <RoleGuard path="/invoices">
+      <InvoicesScreen user={user} />
+    </RoleGuard>
+  );
 }
 
 function InvoiceDetailRouteComponent() {
   const { data: user } = useCurrentUser();
   const { invoiceId } = invoiceDetailRoute.useParams();
   if (!user) return null;
-  return <InvoiceDetailScreen user={user} invoiceId={invoiceId} />;
+  return (
+    <RoleGuard path="/invoices">
+      <InvoiceDetailScreen user={user} invoiceId={invoiceId} />
+    </RoleGuard>
+  );
 }
 
 type BillingSearch = {
@@ -133,19 +195,25 @@ function BillingRouteComponent() {
   const search = billingRoute.useSearch();
   if (!user) return null;
   return (
-    <BillingScreen
-      user={user}
-      initialTab={search.tab}
-      preselectedInvoiceId={search.invoiceId}
-      preselectedGoodsReceiptId={search.goodsReceiptId}
-    />
+    <RoleGuard path="/billing">
+      <BillingScreen
+        user={user}
+        initialTab={search.tab}
+        preselectedInvoiceId={search.invoiceId}
+        preselectedGoodsReceiptId={search.goodsReceiptId}
+      />
+    </RoleGuard>
   );
 }
 
 function BalancesRouteComponent() {
   const { data: user } = useCurrentUser();
   if (!user) return null;
-  return <OutstandingBalancesScreen user={user} />;
+  return (
+    <RoleGuard path="/balances">
+      <OutstandingBalancesScreen user={user} />
+    </RoleGuard>
+  );
 }
 
 function IndexRedirectComponent() {

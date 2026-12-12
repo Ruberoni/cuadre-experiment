@@ -259,7 +259,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
         accessorKey: "receiptNumber",
         header: "N.º",
         cell: ({ row }) => (
-          <span className="font-mono text-xs font-medium text-foreground">
+          <span className="whitespace-nowrap font-mono text-xs font-medium text-foreground">
             {row.original.receiptNumber}
           </span>
         ),
@@ -268,7 +268,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
         accessorKey: "documentDate",
         header: "Fecha",
         cell: ({ row }) => (
-          <span className="tabular-nums text-foreground">
+          <span className="whitespace-nowrap tabular-nums text-foreground">
             {formatDateEsVe(row.original.documentDate)}
           </span>
         ),
@@ -277,7 +277,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
         accessorKey: "purchaseOrderNumber",
         header: "Orden de compra",
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-foreground-muted">
+          <span className="whitespace-nowrap font-mono text-xs text-foreground-muted">
             {row.original.purchaseOrderNumber}
           </span>
         ),
@@ -286,9 +286,14 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
         accessorKey: "supplierLegalName",
         header: "Proveedor",
         cell: ({ row }) => (
-          <div>
-            <div className="font-medium text-foreground">{row.original.supplierLegalName}</div>
-            <div className="text-xs text-foreground-muted">
+          <div className="max-w-64 leading-tight">
+            <div
+              className="truncate text-xs font-medium text-foreground"
+              title={row.original.supplierLegalName}
+            >
+              {row.original.supplierLegalName}
+            </div>
+            <div className="truncate text-xs text-foreground-muted">
               Fact. {row.original.supplierInvoiceNumber} · Ctrl {row.original.controlNumber}
             </div>
           </div>
@@ -298,7 +303,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
         accessorKey: "totalMinor",
         header: () => <span className="block text-right">Total</span>,
         cell: ({ row }) => (
-          <span className="block text-right font-medium tabular-nums text-foreground">
+          <span className="block whitespace-nowrap text-right font-medium tabular-nums text-foreground">
             {formatMoney({
               amountMinor: row.original.totalMinor,
               currency: row.original.currency,
@@ -310,7 +315,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
         accessorKey: "outstandingBalanceMinor",
         header: () => <span className="block text-right">Saldo pendiente</span>,
         cell: ({ row }) => (
-          <span className="block text-right tabular-nums text-foreground">
+          <span className="block whitespace-nowrap text-right tabular-nums text-foreground">
             {formatMoney({
               amountMinor: row.original.outstandingBalanceMinor,
               currency: row.original.currency,
@@ -322,7 +327,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
         accessorKey: "status",
         header: "Estado",
         cell: ({ row }) => (
-          <Badge variant={row.original.status === "ISSUED" ? "success" : "warning"}>
+          <Badge variant={row.original.status === "ISSUED" ? "success" : "default"}>
             {DOCUMENT_STATUS_LABELS[row.original.status]}
           </Badge>
         ),
@@ -373,6 +378,13 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
     [canWrite, deleteMutation],
   );
 
+  const loadError =
+    receiptsQuery.error instanceof ApiRequestError
+      ? getApiErrorMessage(receiptsQuery.error.code)
+      : receiptsQuery.error
+        ? getApiErrorMessage("UNKNOWN_ERROR")
+        : null;
+
   return (
     <section aria-labelledby="goods-receipts-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-4">
@@ -390,7 +402,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
         </div>
 
         {canWrite ? (
-          <Button onClick={() => setCreateOpen(true)} disabled={receivablePos.length === 0}>
+          <Button onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Nueva recepción</span>
           </Button>
@@ -398,6 +410,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
       </div>
 
       {actionError ? <Alert variant="destructive">{actionError}</Alert> : null}
+      {loadError ? <Alert variant="destructive">{loadError}</Alert> : null}
 
       {receiptsQuery.isLoading ? (
         <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
@@ -450,6 +463,11 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
                       </option>
                     ))}
                   </select>
+                  {receivablePos.length === 0 ? (
+                    <p className="text-xs text-foreground-muted">
+                      No hay órdenes de compra emitidas pendientes de recepción.
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="space-y-1">
@@ -458,6 +476,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
                     id="gr-date"
                     type="date"
                     value={documentDate}
+                    max={todayVenezuelaIsoDate()}
                     onChange={(e) => setDocumentDate(e.target.value)}
                     required
                   />
@@ -549,7 +568,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
               ) : null}
 
               <div className="space-y-1">
-                <Label htmlFor="gr-notes">Observaciones (opcional)</Label>
+                <Label htmlFor="gr-notes">Notas (opcional)</Label>
                 <Input
                   id="gr-notes"
                   value={notes}
@@ -584,7 +603,7 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <span>Recepción {viewingGr.receiptNumber}</span>
-                  <Badge variant={viewingGr.status === "ISSUED" ? "success" : "warning"}>
+                  <Badge variant={viewingGr.status === "ISSUED" ? "success" : "default"}>
                     {DOCUMENT_STATUS_LABELS[viewingGr.status]}
                   </Badge>
                 </DialogTitle>
@@ -656,6 +675,49 @@ export function GoodsReceiptsScreen({ user }: GoodsReceiptsScreenProps) {
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="flex justify-end">
+                <div className="w-64 space-y-1 text-right text-xs tabular-nums">
+                  <div className="flex justify-between text-foreground-muted">
+                    <span>Subtotal (sin IVA):</span>
+                    <span>
+                      {formatMoney({
+                        amountMinor: viewingGr.subtotalMinor,
+                        currency: viewingGr.currency,
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-foreground-muted">
+                    <span>IVA:</span>
+                    <span>
+                      {formatMoney({
+                        amountMinor: viewingGr.ivaTotalMinor,
+                        currency: viewingGr.currency,
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-border pt-1 text-sm font-semibold text-foreground">
+                    <span>Total:</span>
+                    <span>
+                      {formatMoney({
+                        amountMinor: viewingGr.totalMinor,
+                        currency: viewingGr.currency,
+                      })}
+                    </span>
+                  </div>
+                  {viewingGr.status === "ISSUED" ? (
+                    <div className="flex justify-between text-foreground-muted">
+                      <span>Saldo pendiente:</span>
+                      <span className="font-medium text-foreground">
+                        {formatMoney({
+                          amountMinor: viewingGr.outstandingBalanceMinor,
+                          currency: viewingGr.currency,
+                        })}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
               </div>
 
               <DialogFooter>

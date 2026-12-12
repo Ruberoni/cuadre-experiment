@@ -89,6 +89,11 @@ export function getNavItemsForRole(role: Role): readonly NavItem[] {
   return NAV_ITEMS.filter((item) => item.allowedRoles.includes(role));
 }
 
+export function canAccessRoute(role: Role, path: NavPath): boolean {
+  const item = NAV_ITEMS.find((nav) => nav.to === path);
+  return item ? item.allowedRoles.includes(role) : false;
+}
+
 export function canWriteProducts(role: Role): boolean {
   return role === "admin";
 }

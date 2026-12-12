@@ -48,7 +48,7 @@ export function OutstandingBalancesScreen({ user }: OutstandingBalancesScreenPro
           <Link
             to="/invoices/$invoiceId"
             params={{ invoiceId: row.original.invoiceId }}
-            className="font-mono text-xs font-semibold text-primary hover:underline"
+            className="rounded-sm font-mono text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {row.original.invoiceNumber}
           </Link>
@@ -58,9 +58,14 @@ export function OutstandingBalancesScreen({ user }: OutstandingBalancesScreenPro
         accessorKey: "customerLegalName",
         header: "Cliente",
         cell: ({ row }) => (
-          <div>
-            <div className="font-medium text-foreground">{row.original.customerLegalName}</div>
-            <div className="font-mono text-xs text-foreground-muted">
+          <div className="max-w-40 leading-tight">
+            <div
+              className="truncate text-xs font-medium text-foreground"
+              title={row.original.customerLegalName}
+            >
+              {row.original.customerLegalName}
+            </div>
+            <div className="whitespace-nowrap font-mono text-xs text-foreground-muted">
               {row.original.customerRif}
             </div>
           </div>
@@ -70,7 +75,9 @@ export function OutstandingBalancesScreen({ user }: OutstandingBalancesScreenPro
         accessorKey: "documentDate",
         header: "Fecha",
         cell: ({ row }) => (
-          <span className="tabular-nums">{formatDateEsVe(row.original.documentDate)}</span>
+          <span className="whitespace-nowrap tabular-nums">
+            {formatDateEsVe(row.original.documentDate)}
+          </span>
         ),
       },
       {
@@ -170,8 +177,13 @@ export function OutstandingBalancesScreen({ user }: OutstandingBalancesScreenPro
         accessorKey: "supplierLegalName",
         header: "Proveedor",
         cell: ({ row }) => (
-          <div>
-            <div className="font-medium text-foreground">{row.original.supplierLegalName}</div>
+          <div className="max-w-52 leading-tight">
+            <div
+              className="truncate text-xs font-medium text-foreground"
+              title={row.original.supplierLegalName}
+            >
+              {row.original.supplierLegalName}
+            </div>
             <div className="whitespace-nowrap font-mono text-xs text-foreground-muted">
               {row.original.supplierRif}
             </div>
@@ -284,7 +296,7 @@ export function OutstandingBalancesScreen({ user }: OutstandingBalancesScreenPro
           </p>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+        <label className="flex min-h-6 cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
           <input
             type="checkbox"
             checked={onlyOpen}
@@ -296,11 +308,17 @@ export function OutstandingBalancesScreen({ user }: OutstandingBalancesScreenPro
       </div>
 
       {/* Role-filtered tabs */}
-      <div className="flex gap-2 border-b border-border pb-2" role="tablist">
+      <div
+        className="flex gap-2 border-b border-border pb-2"
+        role="tablist"
+        aria-label="Tipo de saldo"
+      >
         {allowReceivables ? (
           <Button
+            id="balances-tab-receivables"
             role="tab"
             aria-selected={activeTab === "receivables"}
+            aria-controls="balances-panel-receivables"
             variant={activeTab === "receivables" ? "default" : "outline"}
             size="sm"
             onClick={() => setActiveTab("receivables")}
@@ -310,8 +328,10 @@ export function OutstandingBalancesScreen({ user }: OutstandingBalancesScreenPro
         ) : null}
         {allowPayables ? (
           <Button
+            id="balances-tab-payables"
             role="tab"
             aria-selected={activeTab === "payables"}
+            aria-controls="balances-panel-payables"
             variant={activeTab === "payables" ? "default" : "outline"}
             size="sm"
             onClick={() => setActiveTab("payables")}
@@ -365,31 +385,47 @@ export function OutstandingBalancesScreen({ user }: OutstandingBalancesScreenPro
       {errorMessage ? <Alert variant="destructive">{errorMessage}</Alert> : null}
 
       {activeTab === "receivables" && allowReceivables ? (
-        receivablesQuery.isLoading ? (
-          <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
-            Cargando cuentas por cobrar...
-          </div>
-        ) : (
-          <DataTable
-            columns={receivableColumns}
-            data={receivablesQuery.data?.items ?? []}
-            emptyMessage="No hay facturas emitidas registradas."
-          />
-        )
+        <div
+          role="tabpanel"
+          id="balances-panel-receivables"
+          aria-labelledby="balances-tab-receivables"
+        >
+          {receivablesQuery.isLoading ? (
+            <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
+              Cargando cuentas por cobrar...
+            </div>
+          ) : (
+            <DataTable
+              columns={receivableColumns}
+              data={receivablesQuery.data?.items ?? []}
+              emptyMessage={
+                onlyOpen
+                  ? "No hay cuentas por cobrar con saldo pendiente."
+                  : "No hay facturas emitidas registradas."
+              }
+            />
+          )}
+        </div>
       ) : null}
 
       {activeTab === "payables" && allowPayables ? (
-        payablesQuery.isLoading ? (
-          <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
-            Cargando cuentas por pagar...
-          </div>
-        ) : (
-          <DataTable
-            columns={payableColumns}
-            data={payablesQuery.data?.items ?? []}
-            emptyMessage="No hay recepciones de mercancía emitidas registradas."
-          />
-        )
+        <div role="tabpanel" id="balances-panel-payables" aria-labelledby="balances-tab-payables">
+          {payablesQuery.isLoading ? (
+            <div className="rounded-md border border-border bg-surface p-8 text-center text-sm text-foreground-muted">
+              Cargando cuentas por pagar...
+            </div>
+          ) : (
+            <DataTable
+              columns={payableColumns}
+              data={payablesQuery.data?.items ?? []}
+              emptyMessage={
+                onlyOpen
+                  ? "No hay cuentas por pagar con saldo pendiente."
+                  : "No hay recepciones de mercancía emitidas registradas."
+              }
+            />
+          )}
+        </div>
       ) : null}
     </section>
   );
